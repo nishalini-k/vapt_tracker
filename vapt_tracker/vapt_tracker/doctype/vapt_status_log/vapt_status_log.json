@@ -1,0 +1,79 @@
+{
+ "actions": [],
+ "creation": "2026-12-04 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "logged_on",
+  "user",
+  "event",
+  "from_value",
+  "to_value",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "logged_on",
+   "fieldtype": "Datetime",
+   "label": "When",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "By",
+   "options": "User",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "event",
+   "fieldtype": "Select",
+   "label": "Event",
+   "options": "Created\nStatus changed\nUAT updated\nProd updated\nOwner changed\nOwner reassigned\nVendor status changed\nComment",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "from_value",
+   "fieldtype": "Data",
+   "label": "From",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "to_value",
+   "fieldtype": "Data",
+   "label": "To",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 3
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-04 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "VAPT Tracker",
+ "name": "VAPT Status Log",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

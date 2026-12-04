@@ -1,0 +1,56 @@
+{
+ "actions": [],
+ "creation": "2026-12-04 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "url",
+  "parameter",
+  "instance_status",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "url",
+   "fieldtype": "Data",
+   "label": "URL",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 4
+  },
+  {
+   "fieldname": "parameter",
+   "fieldtype": "Small Text",
+   "label": "Parameter / Location",
+   "in_list_view": 1,
+   "columns": 4
+  },
+  {
+   "fieldname": "instance_status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Vulnerable\nAccepted Risk\nFixed\nConfirmed Fixed",
+   "default": "Vulnerable",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-04 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "VAPT Tracker",
+ "name": "VAPT Finding Instance",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

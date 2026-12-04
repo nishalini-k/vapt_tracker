@@ -1,0 +1,1122 @@
+{% extends "vapt_tracker/templates/bare.html" %}
+{% block page_content %}
+<!doctype html>
+<html lang="en" data-palette="navy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VAPT Tracker</title>
+<link rel="icon" href="/assets/vapt_tracker/images/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<script>
+  // Apply the saved theme (or the device's light/dark setting) before first paint.
+  (function () {
+    var ok = ['navy','indigo','ocean','plum','graphite','lightside','dark'], p = null;
+    try { p = localStorage.getItem('vapt.palette'); } catch (e) { p = null; }
+    if (!p || ok.indexOf(p) === -1) p = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'navy';
+    document.documentElement.setAttribute('data-palette', p);
+  })();
+</script>
+<style>
+/* ===================== Tokens ===================== */
+:root{
+  --bg:#F3F5F9; --surface:#FFFFFF; --line:#DCE3EC; --text:#14213D; --muted:#5A6779;
+  --side:#0B2545; --side-text:#E9EFF8; --side-muted:#9FB0C8; --side-hover:rgba(255,255,255,.07);
+  --side-active:rgba(255,255,255,.13); --side-active-text:#FFFFFF; --side-line:rgba(255,255,255,.11);
+  --blue:#1D5FD1; --navy2:#2B4A7A; --on-blue:#FFFFFF;
+  --green:#1B8A57; --amber:#E39A1B; --red:#C0332B; --gray:#9AA6B8;
+  --sev-critical:#B3261E; --sev-high:#E0612A; --sev-medium:#D9A21B; --sev-low:#7B8799;
+  /* Status colours: fixed in every theme */
+  --st-open:#9AA6B8; --st-addressed:#E39A1B; --st-reval:#1D5FD1; --st-reconf:#123A8C; --st-reopened:#C0332B; --st-closed:#1B8A57;
+  --shadow-rgb:20,33,61;
+
+  /* derived */
+  --blue-soft:color-mix(in srgb,var(--blue) 11%,var(--surface));
+  --side-accent:color-mix(in srgb,var(--blue) 45%,#FFFFFF);
+  --surface-2:color-mix(in srgb,var(--bg) 55%,var(--surface));
+  --green-soft:color-mix(in srgb,var(--green) 13%,var(--surface));
+  --amber-soft:color-mix(in srgb,var(--amber) 16%,var(--surface));
+  --red-soft:color-mix(in srgb,var(--red) 11%,var(--surface));
+  --gray-soft:color-mix(in srgb,var(--gray) 18%,var(--surface));
+  --green-ink:color-mix(in srgb,var(--green) 80%,var(--text));
+  --amber-ink:color-mix(in srgb,var(--amber) 55%,var(--text));
+  --red-ink:color-mix(in srgb,var(--red) 85%,var(--text));
+  --radius:10px;
+  color-scheme:light;
+}
+html[data-palette="indigo"]{ --side:#1E1B4B; --blue:#4F46E5; --bg:#F4F4FA; --line:#DEDDEF; }
+html[data-palette="ocean"]{ --side:#083344; --blue:#0E7490; --bg:#F1F6F8; --line:#D3E2E6; }
+html[data-palette="plum"]{ --side:#2E1065; --blue:#7C3AED; --bg:#F6F4FB; --line:#E2DCEF; }
+html[data-palette="graphite"]{ --side:#1F2328; --blue:#2F3A4A; --bg:#F3F4F5; --line:#DADDE1; --side-accent:#C9D1DC; }
+html[data-palette="lightside"]{
+  --side:#FFFFFF; --side-text:#14213D; --side-muted:#5A6779; --side-hover:#F1F4F9;
+  --side-active:#E5EEFC; --side-active-text:#1D5FD1; --side-line:#DCE3EC; --side-accent:#1D5FD1;
+}
+html[data-palette="dark"]{
+  --bg:#0D1524; --surface:#151F33; --line:#283750; --text:#E5EBF4; --muted:#9AA8BD;
+  --side:#08101E; --blue:#5E9BFF; --on-blue:#07101F; --navy2:#9DB6E0;
+  --sev-low:#A0AABB; --shadow-rgb:0,0,0;
+  color-scheme:dark;
+}
+
+/* ===================== Base ===================== */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  font-size:14px; line-height:1.5; color:var(--text); background:var(--bg);
+  font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3{margin:0;font-weight:600;line-height:1.25}
+p{margin:0}
+a{color:var(--blue)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.muted{color:var(--muted)}
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--surface);color:var(--text);padding:8px 14px;border-radius:8px;border:1px solid var(--line)}
+.skip:focus{top:12px}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:8px 16px;
+  border-radius:8px;border:1px solid transparent;font-weight:500;cursor:pointer;background:var(--surface);
+}
+.btn svg{width:16px;height:16px}
+.btn-primary{background:var(--blue);color:var(--on-blue)}
+.btn-primary:hover{background:color-mix(in srgb,var(--blue) 86%,#000)}
+.btn-ghost{border-color:var(--line)}
+.btn-ghost:hover{background:var(--surface-2)}
+.btn-sm{min-height:32px;padding:5px 12px;font-size:13px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label,.lbl{font-weight:500;font-size:13px}
+.input{
+  width:100%;min-height:38px;padding:7px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface);
+}
+textarea.input{min-height:72px;resize:vertical}
+.input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 22%,transparent)}
+.input:disabled{background:var(--surface-2);color:var(--muted);cursor:not-allowed}
+.hint{font-size:12.5px;color:var(--muted)}
+.field-err{font-size:12.5px;color:var(--red-ink)}
+.field-err:empty{display:none}
+
+/* ===================== Shell ===================== */
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh;min-height:100dvh}
+.sidebar{
+  position:sticky;top:0;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:20px;
+  padding:max(20px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  background:var(--side);color:var(--side-text);border-right:1px solid var(--side-line);overflow-y:auto;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:0 6px}
+.brand-mark{width:36px;height:36px;flex:none;border-radius:9px;display:grid;place-items:center;background:var(--blue);color:#fff}
+.brand-mark svg{width:22px;height:22px}
+.brand-name{font-weight:600;font-size:16px;line-height:1.2}
+.brand-sub{font-size:12px;color:var(--side-muted)}
+.nav{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none}
+.nav a{
+  position:relative;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;
+  color:var(--side-text);text-decoration:none;font-weight:500;
+}
+.nav a svg{width:18px;height:18px;flex:none;opacity:.85}
+.nav a:hover{background:var(--side-hover)}
+.nav a[aria-current="page"]{background:var(--side-active);color:var(--side-active-text);font-weight:600}
+.nav a[aria-current="page"]::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:4px;border-radius:0 4px 4px 0;background:var(--side-accent)}
+.sidebar :focus-visible{outline-color:var(--side-accent)}
+.side-user{margin-top:auto;display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--side-line);border-radius:10px}
+.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;background:var(--side-active);color:var(--side-active-text);flex:none}
+.side-user .nm{font-weight:600;line-height:1.25}
+.side-user .rl{font-size:12px;color:var(--side-muted)}
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{
+  display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;
+  padding:10px max(24px,env(safe-area-inset-right)) 10px 24px;border-bottom:1px solid var(--line);background:var(--surface);
+}
+.signout-btn{margin-right:auto}
+.theme-name{font-size:12.5px;color:var(--muted);min-width:84px;text-align:right}
+.palette{display:flex;gap:6px}
+.swatch{width:24px;height:24px;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0;position:relative}
+.swatch[aria-checked="true"]{box-shadow:0 0 0 2px var(--text)}
+.swatch[aria-checked="true"]::after{content:"";position:absolute;inset:6px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.content{padding:24px max(24px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) 24px;max-width:1280px;width:100%}
+.content:focus{outline:none}
+.view-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.view-head h1{font-size:24px;letter-spacing:-.01em}
+.view-head h1:focus{outline:none}
+.view-head .sub{color:var(--muted);margin-top:4px}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.card-pad{padding:18px}
+.card h2{font-size:15px}
+.card-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;flex-wrap:wrap;margin-bottom:14px}
+.filters{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;padding:14px 16px;margin-bottom:18px}
+.filters .field{margin:0;flex:1 1 180px;max-width:280px}
+.filters .field.grow{max-width:none;flex:2 1 240px}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:18px}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:0 0 18px;padding:0;list-style:none}
+.kpi{position:relative;padding:16px 16px 14px 18px;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent,var(--blue))}
+.kpi.red{--accent:var(--red)} .kpi.amber{--accent:var(--amber)} .kpi.green{--accent:var(--green)}
+.kpi-label{font-size:12.5px;color:var(--muted);font-weight:500}
+.kpi-val{font-size:30px;font-weight:600;line-height:1.15;margin:6px 0 4px;letter-spacing:-.02em}
+.kpi-val small{font-size:15px;font-weight:500;color:var(--muted)}
+.kpi.red .kpi-val{color:var(--red-ink)} .kpi.amber .kpi-val{color:var(--amber-ink)} .kpi.green .kpi-val{color:var(--green-ink)}
+.kpi-sub{font-size:12.5px;color:var(--muted)}
+.progress{height:8px;border-radius:999px;background:var(--gray-soft);overflow:hidden;margin-top:8px}
+.progress > span{display:block;height:100%;background:var(--green);border-radius:999px}
+
+/* Bars */
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.lg{width:14px;height:10px;border-radius:3px;display:inline-block}
+.seg-closed,.lg.closed{background:var(--green)}
+.seg-open,.lg.open{background:color-mix(in srgb,var(--gray) 65%,var(--surface))}
+.seg-overdue,.lg.overdue{background:repeating-linear-gradient(135deg,var(--red) 0 4px,color-mix(in srgb,var(--red) 70%,var(--surface)) 4px 7px)}
+.srows{display:flex;flex-direction:column;gap:12px}
+.srow{display:grid;grid-template-columns:minmax(110px,180px) minmax(0,1fr) 34px;gap:12px;align-items:center}
+.srow-label{font-weight:500;font-size:13.5px;line-height:1.3}
+.srow-label small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.sbar{height:16px;border-radius:5px;background:var(--surface-2);overflow:hidden}
+.sbar-track{display:flex;height:100%;gap:2px}
+.sbar-track > span{display:block;height:100%;min-width:3px}
+.srow-num{font-weight:600;text-align:right}
+
+.segbar{display:flex;height:22px;border-radius:6px;overflow:hidden;gap:2px;margin:6px 0 14px}
+.segbar > span{display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;color:#fff;min-width:22px}
+.as-completed{background:var(--green)} .as-remediation{background:var(--blue)}
+.as-inprogress{background:var(--amber);color:#14213D!important}
+.as-notstarted{background:repeating-linear-gradient(135deg,var(--gray) 0 4px,color-mix(in srgb,var(--gray) 70%,var(--surface)) 4px 7px);color:#14213D!important}
+.statlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px}
+.statlist li{display:flex;align-items:center;gap:8px;font-size:13px}
+.statlist li b{margin-left:auto;font-weight:600}
+
+.attn{list-style:none;margin:0;padding:0}
+.attn li + li{border-top:1px solid var(--line)}
+.attn-btn{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;width:100%;text-align:left;padding:11px 8px;
+  border:0;background:transparent;cursor:pointer;border-radius:6px;
+}
+.attn-btn:hover{background:var(--surface-2)}
+.attn-title{font-weight:500;display:block}
+.attn-meta{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px}
+.attn-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12.5px}
+.empty{color:var(--muted);padding:22px 8px;text-align:center}
+
+/* Badges & chips */
+.badge{
+  display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:500;
+  line-height:1.5;white-space:nowrap;border:1px solid transparent;
+}
+.tint{
+  background:color-mix(in srgb,var(--c) 14%,var(--surface));
+  color:color-mix(in srgb,var(--c) 62%,var(--text));
+  border-color:color-mix(in srgb,var(--c) 40%,var(--surface));
+}
+.sev::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--c);transform:rotate(45deg)}
+.sev-critical{--c:var(--sev-critical)} .sev-high{--c:var(--sev-high)} .sev-medium{--c:var(--sev-medium)} .sev-low{--c:var(--sev-low)}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.st-open{--c:var(--st-open)} .st-addressed{--c:var(--st-addressed)} .st-reval{--c:var(--st-reval)}
+.st-reconf{--c:var(--st-reconf)} .st-reopened{--c:var(--st-reopened)} .st-closed{--c:var(--st-closed)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--c);display:inline-block;flex:none}
+.team-cloud{background:var(--blue);color:var(--on-blue)}
+.team-other{background:transparent;color:var(--text);border-color:color-mix(in srgb,var(--navy2) 55%,var(--surface))}
+.override{--c:var(--amber)}
+.overdue-badge{--c:var(--red)}
+.env-pending{--c:var(--gray)}
+.env-fixed{--c:var(--green)}
+.env-na{background:transparent;color:var(--muted);border-color:var(--gray);border-style:dashed}
+.as-badge-completed{--c:var(--green)} .as-badge-remediation{--c:var(--blue)} .as-badge-inprogress{--c:var(--amber)} .as-badge-notstarted{--c:var(--gray)}
+.overdue{color:var(--red-ink);font-weight:500;font-size:12.5px}
+.env-cell .d{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;white-space:nowrap}
+.ftable th,.ftable td{padding:10px 9px}
+.ftable .cell-title{min-width:150px}
+.ftable td:first-child,.ftable th:first-child{padding-left:14px}
+.crit-pos{color:var(--red-ink);font-weight:600}
+
+/* Tables */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;background:var(--surface-2);white-space:nowrap}
+tbody tr:last-child > *{border-bottom:0}
+tr.clickable{cursor:pointer}
+tr.clickable:hover > *{background:color-mix(in srgb,var(--blue-soft) 55%,var(--surface))}
+tr.clickable:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+td.num,th.num{text-align:right}
+.cell-title{font-weight:500;min-width:180px}
+.cell-sub{font-size:12.5px;color:var(--muted)}
+.nowrap{white-space:nowrap}
+.wfw{display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.wfw .row{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+tr.cloud-row > *{background:var(--blue-soft)}
+.complete-cell{display:flex;align-items:center;gap:10px;min-width:150px}
+.complete-cell .progress{flex:1;margin:0}
+
+/* Status bar */
+.statusbar{display:flex;flex-wrap:wrap;gap:6px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sb-btn{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface);cursor:pointer;font-size:13px;font-weight:500;
+}
+.sb-btn:hover{background:var(--surface-2)}
+.sb-btn[aria-pressed="true"]{background:var(--text);color:var(--surface);border-color:var(--text)}
+.sb-btn .n{font-weight:600;padding:0 6px;border-radius:999px;background:var(--surface-2);color:var(--text);min-width:22px;text-align:center}
+.sb-btn[aria-pressed="true"] .n{background:var(--surface);color:var(--text)}
+
+.callout{
+  display:flex;gap:12px;align-items:flex-start;padding:13px 16px;border-radius:var(--radius);
+  background:var(--blue-soft);border:1px solid color-mix(in srgb,var(--blue) 25%,var(--surface));margin-bottom:18px;
+}
+.callout svg{width:20px;height:20px;flex:none;color:var(--blue);margin-top:1px}
+.callout strong{font-weight:600}
+.cloud-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.cc{padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-2)}
+.cc .k{font-size:12.5px;color:var(--muted);font-weight:500}
+.cc .v{font-size:26px;font-weight:600;margin-top:4px}
+.cc .s{font-size:12.5px;color:var(--muted)}
+
+/* Dialogs */
+dialog{
+  border:1px solid var(--line);border-radius:14px;padding:0;background:var(--surface);color:var(--text);
+  width:min(980px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 24px 60px rgba(var(--shadow-rgb),.3);
+}
+dialog.narrow{width:min(540px,calc(100vw - 24px))}
+dialog::backdrop{background:rgba(8,16,32,.5)}
+.dlg-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:18px 22px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
+.dlg-ids{font-size:12.5px;color:var(--muted);font-weight:500}
+.dlg-head h2{font-size:19px;margin:3px 0 8px}
+.dlg-head h2:focus{outline:none}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.icon-btn{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);cursor:pointer;display:grid;place-items:center;flex:none}
+.icon-btn:hover{background:var(--surface-2)}
+.icon-btn svg{width:18px;height:18px}
+.dlg-body{padding:18px 22px 24px}
+.dlg-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px}
+.dlg-main section + section{margin-top:18px}
+.dlg-side{display:flex;flex-direction:column;gap:14px}
+h3.sec{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;margin:0 0 8px}
+.facts{margin:0;display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:13.5px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.last-upd{font-size:12.5px;color:var(--muted);margin-top:10px}
+.panel{border:1px solid var(--line);border-radius:var(--radius);padding:14px;background:var(--surface-2)}
+.panel .field:last-child{margin-bottom:0}
+.env-grid{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);gap:8px 10px;align-items:center}
+.env-grid .env-name{font-weight:600;font-size:13px}
+.why{padding:12px 14px;border-radius:8px;background:var(--blue-soft);border-left:4px solid var(--blue)}
+.history{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}
+.history li{position:relative;padding:0 0 12px 12px}
+.history li::before{content:"";position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--surface);border:2px solid var(--navy2)}
+.history li:first-child::before{background:var(--blue);border-color:var(--blue)}
+.history .h-date{font-size:12px;color:var(--muted)}
+.preview{padding:11px 14px;border-radius:8px;background:var(--blue-soft);border:1px solid color-mix(in srgb,var(--blue) 25%,var(--surface));margin:2px 0 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.radio-row{display:flex;gap:18px;flex-wrap:wrap}
+.radio-row label{display:inline-flex;gap:7px;align-items:center;font-weight:400;cursor:pointer}
+.radio-row input{accent-color:var(--blue);width:16px;height:16px;margin:0}
+.dlg-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+fieldset.field{border:0;padding:0;margin:0 0 14px}
+fieldset.field legend{padding:0;margin-bottom:6px}
+
+/* Toasts */
+.toasts{position:fixed;z-index:200;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;max-width:min(400px,calc(100vw - 32px));pointer-events:none}
+.toast{
+  pointer-events:auto;padding:11px 14px;border-radius:10px;background:var(--text);color:var(--surface);
+  box-shadow:0 10px 30px rgba(var(--shadow-rgb),.3);font-size:13.5px;border-left:4px solid var(--green);animation:toastIn .2s ease-out;
+}
+.toast.error{border-left-color:var(--red)}
+.toast strong{font-weight:600;margin-right:6px}
+@keyframes toastIn{from{transform:translateY(8px);opacity:0}}
+
+/* ===================== Responsive ===================== */
+@media (max-width:1100px){ .dlg-grid{grid-template-columns:1fr} }
+@media (max-width:980px){ .grid-2{grid-template-columns:1fr} .cloud-cards{grid-template-columns:1fr} }
+@media (max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+  .sidebar{
+    position:sticky;top:0;z-index:10;height:auto;flex-direction:row;align-items:center;gap:10px;overflow:visible;
+    padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));
+    border-right:0;border-bottom:1px solid var(--side-line);
+  }
+  .brand{padding:0}
+  .brand-text{display:none}
+  .side-user{display:none}
+  .nav{flex-direction:row;flex:1;min-width:0;overflow-x:auto;gap:4px;scrollbar-width:none}
+  .nav a{white-space:nowrap;padding:8px 10px}
+  .nav a[aria-current="page"]::before{left:10px;right:10px;top:auto;bottom:0;width:auto;height:3px;border-radius:3px 3px 0 0}
+  .topbar{padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
+  .content{padding:18px max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  .filters .field{max-width:none}
+}
+@media (max-width:560px){
+  .nav a{gap:6px;font-size:13px}
+  .nav a svg{display:none}
+  .srow{grid-template-columns:minmax(0,1fr) 34px;gap:6px 10px}
+  .srow .sbar{grid-column:1 / -1;grid-row:2}
+  .statlist{grid-template-columns:1fr}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi-val{font-size:26px}
+  .env-grid{grid-template-columns:40px minmax(0,1fr)}
+  .env-grid input{grid-column:2}
+}
+@media (max-width:480px){
+  .brand{display:none}
+  .nav{justify-content:space-between}
+  .nav a{padding:8px 7px}
+  .theme-name{min-width:0}
+}
+@media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+
+/* Added for the Frappe build */
+:root{--sev-info:#4C8DB5}
+.sev-informational{--c:var(--sev-info)}
+.quarter-wrap{display:flex;align-items:center;gap:8px;margin-right:auto;margin-left:10px}
+.quarter-wrap select{min-width:150px;padding:6px 10px;height:auto}
+.load-state{padding:48px 16px;text-align:center;color:var(--muted)}
+.load-state button{margin-top:12px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<a class="skip" href="#view">Skip to content</a>
+<div class="app">
+  <aside class="sidebar" aria-label="Sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l7.5 2.8v6c0 4.7-3.2 8.6-7.5 10.2-4.3-1.6-7.5-5.5-7.5-10.2v-6L12 2.5z"/><path d="M8.8 12.2l2.2 2.2 4.3-4.4"/></svg>
+      </div>
+      <div class="brand-text"><div class="brand-name">VAPT Tracker</div><div class="brand-sub">Information Security</div></div>
+    </div>
+    <nav aria-label="Main">
+      <ul class="nav">
+        <li><a href="#dashboard" data-route="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7.5" height="9" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="5" rx="1.5"/><rect x="13.5" y="11" width="7.5" height="10" rx="1.5"/><rect x="3" y="15" width="7.5" height="6" rx="1.5"/></svg>Dashboard</a></li>
+        <li><a href="#applications" data-route="applications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg>Applications</a></li>
+        <li><a href="#findings" data-route="findings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>Findings</a></li>
+        <li><a href="#teams" data-route="teams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17 14.6c2.5.2 4.1 1.8 4.5 4.4"/></svg>Team workload</a></li>
+      </ul>
+    </nav>
+    <div class="side-user">
+      <span class="avatar" aria-hidden="true" id="userInitials"></span>
+      <span><span class="nm" id="userName"></span><br><span class="rl" id="userRole"></span></span>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="btn btn-ghost btn-sm signout-btn" id="signOutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>Sign out</button>
+      <div class="quarter-wrap"><label class="sr-only" for="quarterSel">Quarter</label><select class="input" id="quarterSel" aria-label="Quarter"></select></div>
+      <span class="theme-name" id="themeName" aria-live="polite"></span>
+      <div class="palette" role="radiogroup" aria-label="Colour theme" id="paletteGroup"></div>
+    </header>
+    <main class="content" id="view" tabindex="-1"></main>
+  </div>
+</div>
+
+<dialog id="detailDlg" aria-labelledby="dlgTitle"></dialog>
+<dialog id="addDlg" class="narrow" aria-labelledby="addTitle"></dialog>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<script>window.VAPT_BOOT = { csrf_token: {{ csrf_token | tojson }} };</script>
+<script>
+(function () {
+'use strict';
+
+/* ======================= Reference data (filled from the server) ======================= */
+var BOOT = window.VAPT_BOOT || {};
+var CSRF = BOOT.csrf_token || '';
+var AS_OF = '';
+var QUARTER = '';
+var QUARTERS = [];
+var ME = { full_name: '', role: '', can_write: false, can_close: false, can_override_owner: false, can_add: false, restricted: true };
+var USER = '';
+var CLOUD = 'Cloud Team';
+var TEAMS = [];
+var ENGINEERS = {};
+var APPS = [];
+var SEVS = ['Critical','High','Medium','Low','Informational'];
+var SEV_RANK = { Critical:0, High:1, Medium:2, Low:3, Informational:4 };
+var SLA = { Critical:15, High:30, Medium:60, Low:90, Informational:180 };
+var STATUSES = ['Open','Addressed','Moved to revalidation','Reconfirmation','Reopened','Closed'];
+var COORD_ONLY = ['Reconfirmation','Reopened','Closed'];
+var ST_CLASS = { 'Open':'st-open', 'Addressed':'st-addressed', 'Moved to revalidation':'st-reval', 'Reconfirmation':'st-reconf', 'Reopened':'st-reopened', 'Closed':'st-closed' };
+var ENV_STATES = ['Pending','Fixed','N/A'];
+var ASSESS = ['Completed','Remediation','In progress','Not started'];
+
+/* ======================= Talking to Frappe ======================= */
+function plainMessage(raw) {
+  // Frappe sends errors as _server_messages: a JSON list of JSON strings.
+  try {
+    var arr = JSON.parse(raw), out = [];
+    arr.forEach(function (x) { try { out.push(JSON.parse(x).message); } catch (e) { out.push(String(x)); } });
+    var d = document.createElement('div'); d.innerHTML = out.join(' ');
+    return (d.textContent || '').trim();
+  } catch (e) { return ''; }
+}
+function api(method, args) {
+  return fetch('/api/method/vapt_tracker.api.' + method, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Frappe-CSRF-Token': CSRF },
+    body: JSON.stringify(args || {})
+  }).then(function (res) {
+    return res.text().then(function (text) {
+      var data = null; try { data = JSON.parse(text); } catch (e) { data = null; }
+      if (res.status === 401 || res.status === 403 && data && /logged in|session/i.test(text)) {
+        location.replace('/login'); throw new Error('Please sign in again.');
+      }
+      if (!res.ok) {
+        var msg = (data && data._server_messages && plainMessage(data._server_messages)) || (data && data.exception && String(data.exception).split(': ').slice(1).join(': ')) || 'The server could not complete that request (' + res.status + ').';
+        throw new Error(msg);
+      }
+      return data ? data.message : null;
+    });
+  });
+}
+
+function applyBoot(b) {
+  AS_OF = b.asOf; QUARTER = b.quarter; QUARTERS = (b.quarters && b.quarters.quarters) || [QUARTER];
+  ME = b.user; USER = ME.full_name || ME.user;
+  CLOUD = b.cloudTeam; TEAMS = b.teams; ENGINEERS = b.engineers; APPS = b.apps;
+  SEVS = b.vocab.severities; STATUSES = b.vocab.statuses; ENV_STATES = b.vocab.envStates;
+  SEV_RANK = {}; SEVS.forEach(function (s, i) { SEV_RANK[s] = i; });
+  SLA = b.sla;
+  state.findings = b.findings;
+}
+function load(quarter) { return api('bootstrap', quarter ? { quarter: quarter } : {}).then(applyBoot); }
+
+/* ======================= Utilities ======================= */
+function appById(id) { for (var i = 0; i < APPS.length; i++) if (APPS[i].id === id) return APPS[i]; return { id:id, name:id, owner:'', team:'', status:'Not started', host:'' }; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+var MS = 86400000, MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function toT(s) { var p = s.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
+function toS(t) { return new Date(t).toISOString().slice(0, 10); }
+function addDays(s, n) { return toS(toT(s) + n * MS); }
+function diffDays(a, b) { return Math.round((toT(a) - toT(b)) / MS); }
+function maxDate(a, b) { return !a ? b : !b ? a : (a > b ? a : b); }
+function fmt(s) { if (!s) return '-'; var d = new Date(toT(s)); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
+function pad(n) { return String(n).padStart(2, '0'); }
+function today() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function nowTime() { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
+function slug(s) { return String(s).toLowerCase().replace(/[^a-z]/g, ''); }
+
+function isClosed(f) { return f.status === 'Closed'; }
+function isOpen(f) { return f.status !== 'Closed'; }
+function isOverdue(f) { return isOpen(f) && f.target < AS_OF; }
+function daysOverdue(f) { return diffDays(AS_OF, f.target); }
+
+/* ======================= State ======================= */
+var state = {
+  findings: [],
+  route: 'dashboard',
+  dash: { app:'', team:'', sev:'' },
+  list: { app:'', sev:'', q:'', status:'' },
+  openId: null
+};
+function byId(id) { for (var i = 0; i < state.findings.length; i++) if (state.findings[i].id === id) return state.findings[i]; return null; }
+
+/* ======================= The ownership rule (display only) ======================= */
+// The server decides the owner. This mirrors the same rule so the Add form and
+// the "Why this owner" text can explain it before anything is saved.
+function ownerFor(application, findingType) {
+  var app = typeof application === 'string' ? appById(application) : application;
+  if (!app) return null;
+  if (findingType === 'Server') return CLOUD;
+  if (app.cloudOwnsApplication) return CLOUD;
+  return app.team;
+}
+function ownerReason(appId, type) {
+  var app = appById(appId), team = ownerFor(app, type);
+  if (app.cloudOwnsApplication) return app.name + ' is a special case. The ' + CLOUD + ' owns both its application-level and server-level findings.';
+  if (type === 'Server') return 'The ' + CLOUD + ' owns server-level findings for every application.';
+  return 'Application-level finding. Owned by ' + team + '.';
+}
+
+/* ======================= History ======================= */
+function sortedHistory(f) {
+  return f.history.map(function (h, i) { return { h:h, i:i }; }).sort(function (a, b) {
+    var ka = a.h.date + ' ' + a.h.time, kb = b.h.date + ' ' + b.h.time;
+    return ka === kb ? b.i - a.i : (ka < kb ? 1 : -1);
+  }).map(function (x) { return x.h; });
+}
+function lastUpdated(f) { return sortedHistory(f)[0] || { date: f.identified, time: '', by: '' }; }
+
+/* ======================= Actions (every change is saved on the server) ======================= */
+function saved(msg) {
+  return load(QUARTER).then(function () { toast(msg); refresh(); return true; });
+}
+function failed(e) { toast(e && e.message ? e.message : 'That change could not be saved.', true); return load(QUARTER).then(refresh, refresh).then(function () { return false; }); }
+
+function setStatus(id, status) {
+  var f = byId(id);
+  if (!f || STATUSES.indexOf(status) === -1) { toast('That status change is not valid.', true); return Promise.resolve(false); }
+  if (f.status === status) return Promise.resolve(false);
+  if (status === 'Closed' && f.prod.state !== 'Fixed' && f.prod.state !== 'N/A') {
+    toast('Set Prod to Fixed or N/A before closing.', true); refresh(); return Promise.resolve(false);
+  }
+  return api('set_status', { finding: id, status: status }).then(function () { return saved('Status updated'); }, failed);
+}
+
+function setEnv(id, env, newState, newDate) {
+  var f = byId(id), key = env === 'UAT' ? 'uat' : 'prod';
+  if (!f || ENV_STATES.indexOf(newState) === -1) { toast('That change is not valid.', true); return Promise.resolve(false); }
+  if (isClosed(f)) { toast('Reopen the finding to change these.', true); refresh(); return Promise.resolve(false); }
+  var cur = f[key];
+  if (newState === cur.state && !(newState === 'Fixed' && newDate && newDate !== cur.date)) return Promise.resolve(false);
+  if (newDate && !/^\d{4}-\d{2}-\d{2}$/.test(newDate)) { toast('Enter a valid date.', true); refresh(); return Promise.resolve(false); }
+  return api('set_environment', { finding: id, env: env, state: newState, fixed_on: newDate || null }).then(function () { return saved(env + ' updated'); }, failed);
+}
+
+function changeOwner(id, team, reason) {
+  var f = byId(id);
+  reason = String(reason || '').trim();
+  if (!f || TEAMS.indexOf(team) === -1) { toast('Choose a valid team.', true); return Promise.resolve(false); }
+  if (!reason) { toast('A written reason is required to change the owner.', true); return Promise.resolve(false); }
+  if (team === f.team) { toast('The ' + team + ' already owns this finding.', true); return Promise.resolve(false); }
+  return api('change_owner', { finding: id, team: team, reason: reason }).then(function () { return saved('Owner changed and logged'); }, failed);
+}
+
+function addFinding(v) {
+  var app = appById(v.app), title = String(v.title || '').trim();
+  if (!app || ['Application','Server'].indexOf(v.type) === -1 || SEVS.indexOf(v.sev) === -1 || !title) {
+    toast('Application, type, title and severity are required.', true); return Promise.resolve(null);
+  }
+  return api('add_finding', { application: app.docname || app.name, finding_type: v.type, title: title, severity: v.sev })
+    .then(function (r) { return saved('Finding added').then(function () { return r; }); }, function (e) { toast(e.message, true); return null; });
+}
+
+
+/* ======================= Wording that follows the data ======================= */
+function specialApps() { return APPS.filter(function (a) { return a.cloudOwnsApplication; }); }
+function specialNames() { var n = specialApps().map(function (a) { return a.name; }); return n.length ? n.join(' and ') : 'no application'; }
+function exceptionSentence() {
+  var n = specialApps().map(function (a) { return a.name; });
+  return n.length ? n.join(' and ') + (n.length === 1 ? ' is the exception' : ' are the exceptions') + ': the ' + CLOUD + ' fixes their application findings too.' : 'There are no exceptions at the moment.';
+}
+/* ======================= Toasts ======================= */
+function toast(msg, isError) {
+  var box = document.getElementById('toasts'), el = document.createElement('div');
+  el.className = 'toast' + (isError ? ' error' : '');
+  el.innerHTML = (isError ? '<strong>Not saved.</strong>' : '') + esc(msg);
+  box.appendChild(el);
+  while (box.children.length > 3) box.removeChild(box.firstChild);
+  setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, isError ? 6000 : 3500);
+}
+
+/* ======================= Badges ======================= */
+function sevBadge(s) { return '<span class="badge tint sev sev-' + slug(s) + '">' + esc(s) + '</span>'; }
+function statusBadge(s) { return '<span class="badge tint st ' + ST_CLASS[s] + '">' + esc(s) + '</span>'; }
+function teamBadge(t, label) { return '<span class="badge ' + (t === CLOUD ? 'team-cloud' : 'team-other') + '">' + esc(t) + '</span>' + (label ? '<span>' + esc(label) + '</span>' : ''); }
+function overrideBadge(f) { return f.overridden ? ' <span class="badge tint override">Overridden</span>' : ''; }
+function envChip(e) {
+  var cls = e.state === 'Fixed' ? 'tint env-fixed' : e.state === 'N/A' ? 'env-na' : 'tint env-pending';
+  return '<span class="badge ' + cls + '">' + esc(e.state) + '</span>';
+}
+function envCell(e) { return '<div class="env-cell">' + envChip(e) + (e.state === 'Fixed' ? '<span class="d">' + fmt(e.date) + '</span>' : '') + '</div>'; }
+function assessBadge(s) { return '<span class="badge tint as-badge-' + slug(s) + '">' + esc(s) + '</span>'; }
+function opt(v, label, sel, dis) { return '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + (dis ? ' disabled' : '') + '>' + esc(label) + '</option>'; }
+var INFO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg>';
+var CLOSE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+/* ======================= Counting ======================= */
+function tally(list) {
+  var t = { total:list.length, closed:0, openOnTime:0, overdue:0, open:0, app:0, srv:0, critHigh:0, critHighOpen:0 };
+  list.forEach(function (f) {
+    if (isClosed(f)) t.closed++; else { t.open++; if (isOverdue(f)) t.overdue++; else t.openOnTime++; }
+    if (f.type === 'Server') t.srv++; else t.app++;
+    if (f.sev === 'Critical' || f.sev === 'High') { t.critHigh++; if (isOpen(f)) t.critHighOpen++; }
+  });
+  t.pct = t.total ? Math.round(t.closed / t.total * 100) : 0;
+  return t;
+}
+
+/* ======================= Dashboard ======================= */
+var view = document.getElementById('view');
+
+function renderDashboard() {
+  var d = state.dash;
+  view.innerHTML =
+    '<div class="view-head"><div><h1 id="viewTitle" tabindex="-1">Dashboard</h1><p class="sub">' + esc(QUARTER) + ' · as of ' + fmt(AS_OF) + '</p></div></div>' +
+    '<form class="card filters" aria-label="Dashboard filters" onsubmit="return false">' +
+      '<div class="field"><label for="dfApp">Application</label><select class="input" id="dfApp">' + opt('', 'All applications', !d.app) + APPS.map(function (a) { return opt(a.id, a.name, d.app === a.id); }).join('') + '</select></div>' +
+      '<div class="field"><label for="dfTeam">Responsible team</label><select class="input" id="dfTeam">' + opt('', 'All teams', !d.team) + TEAMS.map(function (t) { return opt(t, t, d.team === t); }).join('') + '</select></div>' +
+      '<div class="field"><label for="dfSev">Severity</label><select class="input" id="dfSev">' + opt('', 'All severities', !d.sev) + SEVS.map(function (s) { return opt(s, s, d.sev === s); }).join('') + '</select></div>' +
+    '</form><div id="dashBody"></div>';
+  renderDashBody();
+}
+
+function renderDashBody() {
+  var d = state.dash;
+  var list = state.findings.filter(function (f) { return (!d.app || f.app === d.app) && (!d.team || f.team === d.team) && (!d.sev || f.sev === d.sev); });
+  var t = tally(list);
+
+  var kpis = '<ul class="kpis">' +
+    kpi('', 'Total findings', t.total, t.app + ' application · ' + t.srv + ' server') +
+    kpi('red', 'Critical and high', t.critHigh, t.critHighOpen + ' still open') +
+    kpi('amber', 'Open', t.open, 'Every status except Closed') +
+    kpi('red', 'Overdue', t.overdue, 'Open and past target date') +
+    kpi('green', 'Closed', t.closed, 'Verified and finished') +
+    '<li class="card kpi green"><div class="kpi-label">Remediation complete</div><div class="kpi-val">' + t.pct + '<small>%</small></div>' +
+      '<div class="progress" role="progressbar" aria-label="Remediation complete" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + t.pct + '"><span style="width:' + t.pct + '%"></span></div>' +
+      '<div class="kpi-sub" style="margin-top:6px">' + t.closed + ' of ' + t.total + ' closed</div></li></ul>';
+
+  // Findings by status
+  var stCounts = STATUSES.map(function (s) { return { s:s, n: list.filter(function (f) { return f.status === s; }).length }; });
+  var stMax = Math.max.apply(null, [1].concat(stCounts.map(function (x) { return x.n; })));
+  var statusChart = '<div class="srows">' + stCounts.map(function (x) {
+    return '<div class="srow"><div class="srow-label">' + esc(x.s) + '</div>' +
+      '<div class="sbar" role="img" aria-label="' + esc(x.s) + ': ' + x.n + '"><div class="sbar-track ' + ST_CLASS[x.s] + '" style="width:' + (x.n / stMax * 100) + '%">' + (x.n ? '<span style="flex:1;background:var(--c);border-radius:5px"></span>' : '') + '</div></div>' +
+      '<div class="srow-num">' + x.n + '</div></div>';
+  }).join('') + '</div>';
+
+  var legend = '<div class="legend" aria-hidden="true"><span><i class="lg closed"></i>Closed</span><span><i class="lg open"></i>Open</span><span><i class="lg overdue"></i>Overdue (striped)</span></div>';
+  var sevRows = SEVS.map(function (s) { var x = tally(list.filter(function (f) { return f.sev === s; })); x.label = s; return x; });
+  var teamRows = TEAMS.map(function (tm) { var x = tally(list.filter(function (f) { return f.team === tm; })); x.label = tm; return x; });
+
+  // Assessment progress (applications)
+  var apps = APPS.filter(function (a) { return !d.app || a.id === d.app; });
+  var segs = ASSESS.map(function (s) { return { s:s, n: apps.filter(function (a) { return a.status === s; }).length }; });
+  var done = segs[0].n;
+  var segbar = '<div class="segbar" role="img" aria-label="' + esc(segs.map(function (x) { return x.s + ' ' + x.n; }).join(', ')) + '">' +
+    segs.filter(function (x) { return x.n; }).map(function (x) { return '<span class="as-' + slug(x.s) + '" style="flex:' + x.n + '">' + x.n + '</span>'; }).join('') + '</div>';
+  var statlist = '<ul class="statlist">' + segs.map(function (x) { return '<li><i class="lg as-' + slug(x.s) + '" aria-hidden="true"></i>' + esc(x.s) + '<b>' + x.n + '</b></li>'; }).join('') + '</ul>';
+
+  // Needs attention
+  var attn = list.filter(function (f) { return isOpen(f) && (f.sev === 'Critical' || f.sev === 'High'); }).sort(function (a, b) {
+    var oa = isOverdue(a) ? 0 : 1, ob = isOverdue(b) ? 0 : 1; if (oa !== ob) return oa - ob;
+    var ra = a.status === 'Reopened' ? 0 : 1, rb = b.status === 'Reopened' ? 0 : 1; if (ra !== rb) return ra - rb;
+    if (SEV_RANK[a.sev] !== SEV_RANK[b.sev]) return SEV_RANK[a.sev] - SEV_RANK[b.sev];
+    return a.target < b.target ? -1 : a.target > b.target ? 1 : 0;
+  }).slice(0, 5);
+  var attnHtml = attn.length ? '<ul class="attn">' + attn.map(function (f) {
+    return '<li><button type="button" class="attn-btn" data-open="' + esc(f.id) + '">' +
+      '<span><span class="attn-title">' + esc(f.title) + '</span><span class="attn-meta">' + esc(f.id) + ' · ' + esc(appById(f.app).name) + ' · ' + teamBadge(f.team) + '</span></span>' +
+      '<span class="attn-right"><span class="badges">' + sevBadge(f.sev) + (f.status === 'Reopened' ? statusBadge('Reopened') : '') + '</span>' +
+      (isOverdue(f) ? '<span class="overdue">' + plural(daysOverdue(f), 'day') + ' overdue</span>' : '<span class="muted">Due ' + fmt(f.target) + '</span>') + '</span></button></li>';
+  }).join('') + '</ul>' : '<p class="empty">No open critical or high findings for this selection.</p>';
+
+  document.getElementById('dashBody').innerHTML = kpis +
+    '<div class="grid-2">' +
+      '<section class="card card-pad" aria-labelledby="hSt"><div class="card-head"><h2 id="hSt">Findings by status</h2></div>' + statusChart + '</section>' +
+      '<section class="card card-pad" aria-labelledby="hSev"><div class="card-head"><h2 id="hSev">Findings by severity</h2>' + legend + '</div><div class="srows">' + stackRows(sevRows) + '</div></section>' +
+    '</div><div class="grid-2">' +
+      '<section class="card card-pad" aria-labelledby="hTeam"><div class="card-head"><h2 id="hTeam">Findings by responsible team</h2>' + legend + '</div><div class="srows">' + stackRows(teamRows) + '</div></section>' +
+      '<div style="display:flex;flex-direction:column;gap:18px">' +
+        '<section class="card card-pad" aria-labelledby="hProg"><div class="card-head"><h2 id="hProg">Assessment progress</h2><p class="hint">' + done + ' of ' + APPS.length + ' applications completed</p></div>' + segbar + statlist + '</section>' +
+        '<section class="card card-pad" aria-labelledby="hAttn"><div class="card-head"><h2 id="hAttn">Needs attention</h2><p class="hint">Open critical and high, overdue first</p></div>' + attnHtml + '</section>' +
+      '</div>' +
+    '</div>';
+}
+
+function kpi(tone, label, val, sub) {
+  return '<li class="card kpi ' + tone + '"><div class="kpi-label">' + esc(label) + '</div><div class="kpi-val">' + val + '</div><div class="kpi-sub">' + esc(sub) + '</div></li>';
+}
+function stackRows(rows) {
+  var max = Math.max.apply(null, [1].concat(rows.map(function (r) { return r.total; })));
+  function seg(cls, n) { return n ? '<span class="seg-' + cls + '" style="flex:' + n + '"></span>' : ''; }
+  return rows.map(function (r) {
+    return '<div class="srow"><div class="srow-label">' + esc(r.label) + '<small>' + r.closed + ' closed · ' + r.openOnTime + ' open · ' + r.overdue + ' overdue</small></div>' +
+      '<div class="sbar" role="img" aria-label="' + esc(r.label) + ': ' + r.total + ' findings, ' + r.closed + ' closed, ' + r.openOnTime + ' open, ' + r.overdue + ' overdue"><div class="sbar-track" style="width:' + (r.total / max * 100) + '%">' +
+      seg('closed', r.closed) + seg('open', r.openOnTime) + seg('overdue', r.overdue) + '</div></div><div class="srow-num">' + r.total + '</div></div>';
+  }).join('');
+}
+
+/* ======================= Applications ======================= */
+function renderApplications() {
+  var rows = APPS.map(function (a, i) {
+    var list = state.findings.filter(function (f) { return f.app === a.id; });
+    var open = list.filter(isOpen).length;
+    var crit = list.filter(function (f) { return f.sev === 'Critical'; }).length;
+    var oa = ownerFor(a, 'Application'), os = ownerFor(a, 'Server');
+    var wfw = oa === os
+      ? '<div class="wfw"><span class="row">' + teamBadge(oa, 'Application and server') + '</span></div>'
+      : '<div class="wfw"><span class="row">' + teamBadge(os, 'Server') + '</span><span class="row">' + teamBadge(oa, 'Application') + '</span></div>';
+    return '<tr class="clickable" tabindex="0" data-app="' + a.id + '" aria-label="' + esc(a.name) + ': show its findings">' +
+      '<td><span class="cell-title">' + esc(a.name) + '</span><div class="cell-sub">' + a.id + '</div></td>' +
+      '<td class="nowrap">' + esc(a.owner) + '</td><td>' + assessBadge(a.status) + '</td>' +
+      '<td class="num">' + list.length + '</td><td class="num">' + open + '</td>' +
+      '<td class="num">' + (crit ? '<span class="crit-pos">' + crit + '</span>' : '0') + '</td>' +
+      '<td>' + wfw + '</td><td class="nowrap">' + fmt(a.nextAssessment) + '</td></tr>';
+  }).join('');
+  view.innerHTML =
+    '<div class="view-head"><div><h1 id="viewTitle" tabindex="-1">Applications</h1><p class="sub">' + APPS.length + ' applications in scope this quarter</p></div></div>' +
+    '<div class="callout" role="note">' + INFO_ICON + '<p><strong>Who fixes what.</strong> The Cloud Team fixes every server finding. ' + exceptionSentence() + ' For all other applications, the application team fixes application findings.</p></div>' +
+    '<div class="card"><div class="table-wrap"><table><caption class="sr-only">Applications. Press Enter on a row to see its findings.</caption><thead><tr>' +
+    '<th scope="col">Application</th><th scope="col">Owner</th><th scope="col">Assessment</th><th scope="col" class="num">Findings</th><th scope="col" class="num">Open</th><th scope="col" class="num">Critical</th><th scope="col">Who fixes what</th><th scope="col">Next assessment</th>' +
+    '</tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+}
+
+/* ======================= Findings ======================= */
+function renderFindings() {
+  var l = state.list;
+  view.innerHTML =
+    '<div class="view-head"><div><h1 id="viewTitle" tabindex="-1">Findings</h1><p class="sub">' + esc(QUARTER) + ' · as of ' + fmt(AS_OF) + '</p></div>' +
+      '<button type="button" class="btn btn-primary" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add finding</button></div>' +
+    '<form class="card filters" aria-label="Finding filters" onsubmit="return false">' +
+      '<div class="field"><label for="ffApp">Application</label><select class="input" id="ffApp">' + opt('', 'All applications', !l.app) + APPS.map(function (a) { return opt(a.id, a.name, l.app === a.id); }).join('') + '</select></div>' +
+      '<div class="field"><label for="ffSev">Severity</label><select class="input" id="ffSev">' + opt('', 'All severities', !l.sev) + SEVS.map(function (s) { return opt(s, s, l.sev === s); }).join('') + '</select></div>' +
+      '<div class="field grow"><label for="ffQ">Search</label><input class="input" id="ffQ" type="search" placeholder="Finding ID or title" value="' + esc(l.q) + '"></div>' +
+    '</form>' +
+    '<div class="card"><div class="statusbar" id="statusBar" role="group" aria-label="Filter by status"></div>' +
+    '<p class="sr-only" id="ffCount" aria-live="polite"></p>' +
+    '<div class="table-wrap"><table class="ftable"><caption class="sr-only">Findings, sorted by severity then target date. Press Enter on a row to open it.</caption><thead><tr>' +
+    '<th scope="col">Finding ID</th><th scope="col">Application</th><th scope="col">Vulnerability</th><th scope="col">Type</th><th scope="col">Severity</th><th scope="col">Responsible team</th><th scope="col">Status</th><th scope="col">UAT</th><th scope="col">Prod</th><th scope="col">Target date</th>' +
+    '</tr></thead><tbody id="ffBody"></tbody></table></div></div>';
+  if (!ME.can_add) { var ab = document.getElementById('addBtn'); if (ab) ab.parentNode.removeChild(ab); }
+  renderFindingsBody();
+}
+
+function baseFiltered() {
+  var l = state.list, q = l.q.trim().toLowerCase();
+  return state.findings.filter(function (f) {
+    if (l.app && f.app !== l.app) return false;
+    if (l.sev && f.sev !== l.sev) return false;
+    if (q && (f.id + ' ' + f.title).toLowerCase().indexOf(q) === -1) return false;
+    return true;
+  });
+}
+
+function renderFindingsBody() {
+  var l = state.list, base = baseFiltered();
+  var list = base.filter(function (f) { return !l.status || f.status === l.status; }).sort(function (a, b) {
+    if (SEV_RANK[a.sev] !== SEV_RANK[b.sev]) return SEV_RANK[a.sev] - SEV_RANK[b.sev];
+    if (a.target !== b.target) return a.target < b.target ? -1 : 1;
+    return a.id < b.id ? -1 : 1;
+  });
+
+  var sbFocus = document.activeElement && document.activeElement.getAttribute('data-status');
+  document.getElementById('statusBar').innerHTML = [''].concat(STATUSES).map(function (s) {
+    var n = s ? base.filter(function (f) { return f.status === s; }).length : base.length;
+    return '<button type="button" class="sb-btn" data-status="' + esc(s || 'all') + '" aria-pressed="' + (l.status === s ? 'true' : 'false') + '">' +
+      (s ? '<span class="dot ' + ST_CLASS[s] + '" aria-hidden="true"></span>' : '') + esc(s || 'All') + '<span class="n">' + n + '</span></button>';
+  }).join('');
+  if (sbFocus) { var b = document.querySelector('.sb-btn[data-status="' + sbFocus + '"]'); if (b) b.focus(); }
+
+  document.getElementById('ffCount').textContent = 'Showing ' + plural(list.length, 'finding');
+  document.getElementById('ffBody').innerHTML = list.length ? list.map(function (f) {
+    var tgt = fmt(f.target) + (isOverdue(f) ? '<div class="overdue">' + plural(daysOverdue(f), 'day') + ' overdue</div>' : '');
+    return '<tr class="clickable" tabindex="0" data-open="' + esc(f.id) + '" aria-label="' + esc(f.id + ', ' + f.title + ', ' + f.status) + '">' +
+      '<td class="nowrap"><strong>' + esc(f.id) + '</strong></td>' +
+      '<td>' + esc(appById(f.app).name) + '</td>' +
+      '<td class="cell-title">' + esc(f.title) + '</td>' +
+      '<td>' + esc(f.type) + '</td>' +
+      '<td>' + sevBadge(f.sev) + '</td>' +
+      '<td><div class="badges">' + teamBadge(f.team) + overrideBadge(f) + '</div></td>' +
+      '<td>' + statusBadge(f.status) + '</td>' +
+      '<td>' + envCell(f.uat) + '</td><td>' + envCell(f.prod) + '</td>' +
+      '<td class="nowrap">' + tgt + '</td></tr>';
+  }).join('') : '<tr><td colspan="10" class="empty">No findings match these filters. Try clearing the search or choosing All.</td></tr>';
+}
+
+/* ======================= Team workload ======================= */
+function renderTeams() {
+  var all = state.findings, cloud = all.filter(function (f) { return f.team === CLOUD; });
+  var special = APPS.filter(function (a) { return a.cloudOwnsApplication; }).map(function (a) { return a.id; });
+  var name = special.length ? appById(special[0]).name : 'Special-case apps';
+  function inSpecial(f) { return special.indexOf(f.app) !== -1; }
+  var g1 = cloud.filter(function (f) { return inSpecial(f) && f.type === 'Application'; });
+  var g2 = cloud.filter(function (f) { return inSpecial(f) && f.type === 'Server'; });
+  var g3 = cloud.filter(function (f) { return !inSpecial(f) && f.type === 'Server'; });
+  function cc(k, l) { return '<div class="cc"><div class="k">' + esc(k) + '</div><div class="v">' + l.length + '</div><div class="s">' + l.filter(isOpen).length + ' open</div></div>'; }
+
+  var rows = TEAMS.map(function (tm) {
+    var t = tally(all.filter(function (f) { return f.team === tm; }));
+    return '<tr' + (tm === CLOUD ? ' class="cloud-row"' : '') + '><th scope="row">' + teamBadge(tm) + '</th>' +
+      '<td class="num">' + t.total + '</td><td class="num">' + t.app + '</td><td class="num">' + t.srv + '</td><td class="num">' + t.open + '</td>' +
+      '<td class="num">' + (t.overdue ? '<span class="overdue">' + t.overdue + '</span>' : '0') + '</td><td class="num">' + t.critHigh + '</td>' +
+      '<td><div class="complete-cell"><div class="progress" role="progressbar" aria-label="' + esc(tm) + ' completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + t.pct + '"><span style="width:' + t.pct + '%"></span></div><span>' + t.pct + '%</span></div></td></tr>';
+  }).join('');
+
+  view.innerHTML =
+    '<div class="view-head"><div><h1 id="viewTitle" tabindex="-1">Team workload</h1><p class="sub">Findings assigned to each responsible team</p></div></div>' +
+    '<section class="card card-pad" style="margin-bottom:18px" aria-labelledby="hCloud"><div class="card-head"><h2 id="hCloud">Cloud Team</h2><p class="hint">' + plural(cloud.length, 'finding') + ' assigned</p></div>' +
+      '<div class="cloud-cards">' + cc(name + ' application findings', g1) + cc(name + ' server findings', g2) + cc('Other applications, server findings only', g3) + '</div>' +
+      '<div class="callout" role="note" style="margin:0">' + INFO_ICON + '<p>The Cloud Team owns both application and server findings for ' + specialNames() + '. For every other application, the Cloud Team owns server findings only. Their application findings sit with the application teams below.</p></div></section>' +
+    '<section class="card" aria-labelledby="hTeams"><div class="card-pad" style="padding-bottom:8px"><h2 id="hTeams">All teams</h2></div><div class="table-wrap"><table><thead><tr>' +
+    '<th scope="col">Team</th><th scope="col" class="num">Assigned</th><th scope="col" class="num">Application-level</th><th scope="col" class="num">Server-level</th><th scope="col" class="num">Open</th><th scope="col" class="num">Overdue</th><th scope="col" class="num">Critical and high</th><th scope="col">Completion</th>' +
+    '</tr></thead><tbody>' + rows + '</tbody></table></div></section>';
+}
+
+/* ======================= Finding detail ======================= */
+var detailDlg = document.getElementById('detailDlg');
+function openDetail(id) {
+  if (!byId(id)) return;
+  state.openId = id;
+  renderDetail();
+  if (!detailDlg.open) detailDlg.showModal();
+  document.getElementById('dlgTitle').focus();
+}
+function envRow(f, env) {
+  var e = env === 'UAT' ? f.uat : f.prod, k = env.toLowerCase(), locked = isClosed(f) || !ME.can_write;
+  return '<span class="env-name" id="' + k + 'Lbl">' + env + '</span>' +
+    '<select class="input" id="' + k + 'State" aria-labelledby="' + k + 'Lbl" aria-describedby="envNote"' + (locked ? ' disabled' : '') + '>' +
+      ENV_STATES.map(function (s) { return opt(s, s, e.state === s); }).join('') + '</select>' +
+    '<input class="input" type="date" id="' + k + 'Date" aria-label="' + env + ' fixed date" value="' + esc(e.date || '') + '"' + (locked || e.state !== 'Fixed' ? ' disabled' : '') + ' max="' + today() + '">';
+}
+function renderDetail() {
+  var f = byId(state.openId); if (!f) return;
+  var app = appById(f.app), lu = lastUpdated(f), def = ownerFor(f.app, f.type);
+  var hist = sortedHistory(f).map(function (h) {
+    return '<li><div class="h-date">' + fmt(h.date) + ', ' + esc(h.time) + ' · ' + esc(h.by) + '</div><div>' + esc(h.text) + '</div></li>';
+  }).join('');
+  detailDlg.innerHTML =
+    '<div class="dlg-head"><div><div class="dlg-ids">' + esc(f.id) + ' · ' + esc(app.id) + ' ' + esc(app.name) + '</div>' +
+      '<h2 id="dlgTitle" tabindex="-1">' + esc(f.title) + '</h2>' +
+      '<div class="badges">' + sevBadge(f.sev) + statusBadge(f.status) + teamBadge(f.team) + overrideBadge(f) +
+        (isOverdue(f) ? '<span class="badge tint overdue-badge">' + plural(daysOverdue(f), 'day') + ' overdue</span>' : '') + '</div></div>' +
+      '<button type="button" class="icon-btn" data-close aria-label="Close">' + CLOSE_ICON + '</button></div>' +
+    '<div class="dlg-body"><div class="dlg-grid">' +
+      '<div class="dlg-main">' +
+        '<section><h3 class="sec">Description</h3><p>' + esc(f.desc) + '</p></section>' +
+        '<section><h3 class="sec">Recommendation</h3><p>' + esc(f.rec) + '</p></section>' +
+        '<section><h3 class="sec">Details</h3><dl class="facts">' +
+          '<dt>Type</dt><dd>' + esc(f.type) + '-level</dd>' +
+          '<dt>' + (f.type === 'Server' ? 'Server' : 'Component') + '</dt><dd>' + esc(f.component) + '</dd>' +
+          '<dt>CVSS</dt><dd>' + (f.cvss == null ? '-' : f.cvss.toFixed(1)) + ' (' + esc(f.sev) + ')</dd>' +
+          (f.cvssVector ? '<dt>CVSS vector</dt><dd>' + esc(f.cvssVector) + '</dd>' : '') +
+          (f.vendorStatus ? '<dt>Vendor status</dt><dd>' + esc(f.vendorStatus) + '</dd>' : '') +
+          (f.cause ? '<dt>Cause</dt><dd>' + esc(f.cause) + '</dd>' : '') +
+          (f.impact ? '<dt>Impact</dt><dd>' + esc(f.impact) + '</dd>' : '') +
+          (f.responsibility ? '<dt>Responsibility</dt><dd>' + esc(f.responsibility) + '</dd>' : '') +
+          (f.difficulty ? '<dt>Difficulty</dt><dd>' + esc(f.difficulty) + '</dd>' : '') +
+          (f.vendorId ? '<dt>Report ID</dt><dd>' + esc(f.vendorId) + '</dd>' : '') +
+          '<dt>Engineer</dt><dd>' + esc(f.engineer) + '</dd>' +
+          '<dt>Identified</dt><dd>' + fmt(f.identified) + '</dd>' +
+          '<dt>Target date</dt><dd>' + fmt(f.target) + ' <span class="muted">(' + SLA[f.sev] + '-day SLA)</span></dd>' +
+          '<dt>Closed</dt><dd>' + (f.closed ? fmt(f.closed) : 'Not closed') + '</dd>' +
+        '</dl><p class="last-upd">Last updated ' + fmt(lu.date) + ', ' + esc(lu.time) + ' by ' + esc(lu.by) + '</p></section>' +
+        '<section><h3 class="sec">Why this owner</h3><p class="why">' + esc(ownerReason(f.app, f.type)) +
+          (f.overridden ? ' The default owner (' + esc(def) + ') was overridden; see the history for the reason.' : '') + '</p></section>' +
+        '<section><h3 class="sec">History <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">(newest first)</span></h3><ol class="history">' + hist + '</ol></section>' +
+      '</div>' +
+      '<div class="dlg-side">' +
+        '<div class="panel"><div class="field"><label for="statusSel">Status</label><select class="input" id="statusSel"' + (ME.can_write ? '' : ' disabled') + '>' +
+          STATUSES.map(function (s) { return opt(s, s, s === f.status, !ME.can_close && COORD_ONLY.indexOf(s) !== -1 && s !== f.status); }).join('') + '</select>' +
+          '<span class="hint">Changes save immediately. Closing needs Prod to be Fixed or N/A.</span></div></div>' +
+        '<div class="panel" role="group" aria-labelledby="envHead"><h3 class="sec" id="envHead">Environments</h3>' +
+          '<div class="env-grid">' + envRow(f, 'UAT') + envRow(f, 'Prod') + '</div>' +
+          '<p class="hint" id="envNote" style="margin-top:8px">' + (isClosed(f) ? 'Reopen the finding to change these.' : !ME.can_write ? 'Your role can view but not change these.' : 'Choosing Fixed sets the date to today. You can edit it.') + '</p></div>' +
+        (ME.can_override_owner ? '<form class="panel" id="ownerForm" novalidate><h3 class="sec">Change owner</h3>' +
+          '<div class="field"><label for="ownerTeam">New responsible team</label><select class="input" id="ownerTeam">' + TEAMS.map(function (t) { return opt(t, t, t === f.team); }).join('') + '</select></div>' +
+          '<div class="field"><label for="ownerReason">Reason (required)</label><textarea class="input" id="ownerReason" aria-describedby="ownerErr" placeholder="Why should another team own this finding?"></textarea><p class="field-err" id="ownerErr" role="alert"></p></div>' +
+          '<button type="submit" class="btn btn-ghost btn-sm">Change owner</button></form>' : '') +
+      '</div>' +
+    '</div></div>';
+}
+
+/* ======================= Add finding ======================= */
+var addDlg = document.getElementById('addDlg');
+function openAdd() {
+  var pre = state.list.app || APPS[0].id;
+  addDlg.innerHTML =
+    '<form id="addForm" novalidate><div class="dlg-head"><div><div class="dlg-ids">' + esc(QUARTER) + '</div><h2 id="addTitle" tabindex="-1">Add finding</h2></div>' +
+    '<button type="button" class="icon-btn" data-close aria-label="Close">' + CLOSE_ICON + '</button></div><div class="dlg-body">' +
+      '<div class="field"><label for="afApp">Application</label><select class="input" id="afApp">' + APPS.map(function (a) { return opt(a.id, a.name + ' (' + a.id + ')', a.id === pre); }).join('') + '</select></div>' +
+      '<fieldset class="field"><legend class="lbl">Finding type</legend><div class="radio-row">' +
+        '<label><input type="radio" name="afType" value="Application" checked> Application-level</label>' +
+        '<label><input type="radio" name="afType" value="Server"> Server-level</label></div></fieldset>' +
+      '<div class="field"><label for="afTitle">Title</label><input class="input" id="afTitle" aria-describedby="afErr"><p class="field-err" id="afErr" role="alert"></p></div>' +
+      '<div class="field"><label for="afSev">Severity</label><select class="input" id="afSev">' + SEVS.map(function (s) { return opt(s, s, s === 'High'); }).join('') + '</select></div>' +
+      '<div class="preview" id="afPreview" aria-live="polite"></div>' +
+      '<div class="dlg-actions"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button type="submit" class="btn btn-primary">Save finding</button></div>' +
+    '</div></form>';
+  updatePreview();
+  addDlg.showModal();
+  document.getElementById('afTitle').focus();
+}
+function addValues() {
+  var r = addDlg.querySelector('input[name="afType"]:checked');
+  return { app: document.getElementById('afApp').value, type: r ? r.value : 'Application', title: document.getElementById('afTitle').value, sev: document.getElementById('afSev').value };
+}
+function updatePreview() {
+  var v = addValues(), team = ownerFor(v.app, v.type);
+  document.getElementById('afPreview').innerHTML = '<span>Responsible team will be set to <strong>' + esc(team) + '</strong>.</span>' + teamBadge(team) +
+    '<span class="hint" style="flex-basis:100%">Target date ' + fmt(addDays(today(), SLA[v.sev])) + ' (' + SLA[v.sev] + '-day ' + esc(v.sev) + ' SLA).</span>';
+}
+
+/* ======================= Routing & refresh ======================= */
+var ROUTES = { dashboard: renderDashboard, applications: renderApplications, findings: renderFindings, teams: renderTeams };
+var TITLES = { dashboard:'Dashboard', applications:'Applications', findings:'Findings', teams:'Team workload' };
+function renderRoute() {
+  ROUTES[state.route]();
+  document.querySelectorAll('.nav a').forEach(function (a) {
+    if (a.getAttribute('data-route') === state.route) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  document.title = TITLES[state.route] + ' · VAPT Tracker';
+}
+var firstLoad = true;
+function onHash() {
+  var name = (location.hash || '').replace(/^#/, '');
+  state.route = ROUTES[name] ? name : 'dashboard';
+  renderRoute();
+  if (!firstLoad) { var h = document.getElementById('viewTitle'); if (h) h.focus(); }
+  firstLoad = false;
+}
+window.addEventListener('hashchange', onHash);
+
+function refresh() {
+  var act = document.activeElement, actId = act && act.id;
+  if (state.route === 'findings' && document.getElementById('ffBody')) renderFindingsBody();
+  else if (state.route === 'dashboard' && document.getElementById('dashBody')) renderDashBody();
+  else renderRoute();
+  if (detailDlg.open) renderDetail();
+  if (actId) { var el = document.getElementById(actId); if (el && !el.disabled) el.focus(); else if (detailDlg.open) document.getElementById('dlgTitle').focus(); }
+}
+
+/* ======================= Events ======================= */
+view.addEventListener('change', function (e) {
+  var id = e.target.id, v = e.target.value;
+  if (id === 'dfApp') state.dash.app = v; else if (id === 'dfTeam') state.dash.team = v; else if (id === 'dfSev') state.dash.sev = v;
+  else if (id === 'ffApp') state.list.app = v; else if (id === 'ffSev') state.list.sev = v;
+  else return;
+  if (id.charAt(0) === 'd') renderDashBody(); else renderFindingsBody();
+});
+view.addEventListener('input', function (e) {
+  if (e.target.id === 'ffQ') { state.list.q = e.target.value; renderFindingsBody(); }
+});
+view.addEventListener('click', function (e) {
+  if (e.target.closest('#addBtn')) { openAdd(); return; }
+  var sb = e.target.closest('.sb-btn');
+  if (sb) { var s = sb.getAttribute('data-status'); state.list.status = s === 'all' ? '' : s; renderFindingsBody(); return; }
+  var o = e.target.closest('[data-open]');
+  if (o) { openDetail(o.getAttribute('data-open')); return; }
+  var a = e.target.closest('tr[data-app]');
+  if (a) { state.list = { app: a.getAttribute('data-app'), sev:'', q:'', status:'' }; location.hash = '#findings'; }
+});
+view.addEventListener('keydown', function (e) {
+  var tr = e.target.closest && e.target.closest('tr.clickable');
+  if (!tr || e.target !== tr || (e.key !== 'Enter' && e.key !== ' ')) return;
+  e.preventDefault(); tr.click();
+});
+
+detailDlg.addEventListener('click', function (e) {
+  if (e.target === detailDlg || e.target.closest('[data-close]')) detailDlg.close();
+});
+detailDlg.addEventListener('change', function (e) {
+  var id = e.target.id, f = byId(state.openId); if (!f) return;
+  if (id === 'statusSel') setStatus(f.id, e.target.value);
+  else if (id === 'uatState') setEnv(f.id, 'UAT', e.target.value);
+  else if (id === 'prodState') setEnv(f.id, 'Prod', e.target.value);
+  else if (id === 'uatDate' && e.target.value) setEnv(f.id, 'UAT', 'Fixed', e.target.value);
+  else if (id === 'prodDate' && e.target.value) setEnv(f.id, 'Prod', 'Fixed', e.target.value);
+});
+detailDlg.addEventListener('submit', function (e) {
+  e.preventDefault();
+  if (e.target.id !== 'ownerForm') return;
+  var f = byId(state.openId), team = document.getElementById('ownerTeam').value, reason = document.getElementById('ownerReason').value.trim(), err = document.getElementById('ownerErr');
+  if (team === f.team) { err.textContent = 'Choose a different team from the current owner.'; document.getElementById('ownerTeam').focus(); return; }
+  if (!reason) { err.textContent = 'Enter a reason. Owner changes are recorded in the history.'; document.getElementById('ownerReason').focus(); return; }
+  changeOwner(f.id, team, reason);
+});
+detailDlg.addEventListener('close', function () {
+  var id = state.openId; state.openId = null;
+  var back = id && view.querySelector('[data-open="' + id + '"]');
+  if (back) back.focus();
+});
+
+addDlg.addEventListener('click', function (e) { if (e.target === addDlg || e.target.closest('[data-close]')) addDlg.close(); });
+addDlg.addEventListener('change', function () { if (addDlg.open) updatePreview(); });
+addDlg.addEventListener('submit', function (e) {
+  e.preventDefault();
+  var v = addValues();
+  if (!v.title.trim()) { document.getElementById('afErr').textContent = 'Enter a title for the finding.'; document.getElementById('afTitle').focus(); return; }
+  if (addFinding(v)) addDlg.close();
+});
+addDlg.addEventListener('close', function () { var b = document.getElementById('addBtn'); if (b) b.focus(); });
+
+/* ======================= Themes ======================= */
+var PALETTES = [
+  { id:'navy', name:'Navy', a:'#0B2545', b:'#1D5FD1' },
+  { id:'indigo', name:'Indigo', a:'#1E1B4B', b:'#4F46E5' },
+  { id:'ocean', name:'Ocean', a:'#083344', b:'#0E7490' },
+  { id:'plum', name:'Plum', a:'#2E1065', b:'#7C3AED' },
+  { id:'graphite', name:'Graphite', a:'#1F2328', b:'#2F3A4A' },
+  { id:'lightside', name:'Light sidebar', a:'#FFFFFF', b:'#1D5FD1' },
+  { id:'dark', name:'Dark', a:'#0D1524', b:'#5E9BFF' }
+];
+var pg = document.getElementById('paletteGroup');
+PALETTES.forEach(function (p) {
+  var b = document.createElement('button');
+  b.type = 'button'; b.className = 'swatch'; b.setAttribute('role', 'radio');
+  b.setAttribute('data-palette', p.id); b.setAttribute('aria-label', p.name); b.title = p.name;
+  b.style.background = 'linear-gradient(135deg,' + p.a + ' 0 50%,' + p.b + ' 50% 100%)';
+  pg.appendChild(b);
+});
+function applyPalette(id, save) {
+  var p = PALETTES.filter(function (x) { return x.id === id; })[0] || PALETTES[0];
+  document.documentElement.setAttribute('data-palette', p.id);
+  pg.querySelectorAll('.swatch').forEach(function (b) {
+    var on = b.getAttribute('data-palette') === p.id;
+    b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
+  });
+  document.getElementById('themeName').textContent = p.name;
+  if (save) { try { localStorage.setItem('vapt.palette', p.id); } catch (e) { /* storage unavailable */ } }
+}
+pg.addEventListener('click', function (e) { var b = e.target.closest('.swatch'); if (b) applyPalette(b.getAttribute('data-palette'), true); });
+pg.addEventListener('keydown', function (e) {
+  var step = { ArrowRight:1, ArrowDown:1, ArrowLeft:-1, ArrowUp:-1 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  var btns = Array.prototype.slice.call(pg.querySelectorAll('.swatch'));
+  var i = btns.findIndex(function (b) { return b.getAttribute('aria-checked') === 'true'; });
+  var n = btns[(i + step + btns.length) % btns.length];
+  applyPalette(n.getAttribute('data-palette'), true); n.focus();
+});
+applyPalette(document.documentElement.getAttribute('data-palette'), false);
+// Follow the device setting until the user picks a theme.
+if (window.matchMedia) {
+  var mq = matchMedia('(prefers-color-scheme: dark)');
+  var follow = function () {
+    var saved = null; try { saved = localStorage.getItem('vapt.palette'); } catch (e) { saved = null; }
+    if (!saved) applyPalette(mq.matches ? 'dark' : 'navy', false);
+  };
+  if (mq.addEventListener) mq.addEventListener('change', follow); else if (mq.addListener) mq.addListener(follow);
+}
+
+/* For console testing; every call still goes through the same rules. */
+window.VAPT = { ownerFor: ownerFor, setStatus: setStatus, setEnv: setEnv, changeOwner: changeOwner, addFinding: addFinding, openDetail: openDetail, _state: state, _tally: tally };
+
+
+/* ======================= Signed-in person, quarter and sign out ======================= */
+function paintUser() {
+  var n = ME.full_name || ME.user || '';
+  document.getElementById('userName').textContent = n;
+  document.getElementById('userRole').textContent = ME.role + (ME.restricted && ME.team ? ' · ' + ME.team : '');
+  document.getElementById('userInitials').textContent = n.split(/\s+/).map(function (p) { return p.charAt(0); }).join('').slice(0, 2).toUpperCase();
+}
+function paintQuarters() {
+  var sel = document.getElementById('quarterSel');
+  sel.innerHTML = QUARTERS.map(function (q) { return opt(q, q, q === QUARTER); }).join('');
+}
+document.getElementById('quarterSel').addEventListener('change', function (e) {
+  var q = e.target.value;
+  view.innerHTML = '<p class="load-state">Loading ' + esc(q) + '…</p>';
+  load(q).then(function () { paintQuarters(); renderRoute(); }, function (err) { toast(err.message, true); });
+});
+document.getElementById('signOutBtn').addEventListener('click', function () {
+  fetch('/api/method/logout', { method: 'POST', credentials: 'same-origin', headers: { 'X-Frappe-CSRF-Token': CSRF } })
+    .catch(function () { /* leave anyway */ })
+    .then(function () {
+      // The tracker may be shown inside the sign-in page's zoom frame; leave the whole window.
+      var url = '/login?notice=signed-out';
+      try { window.top.location.replace(url); } catch (e) { location.replace(url); }
+    });
+});
+
+/* ======================= Start ======================= */
+function start() {
+  view.innerHTML = '<p class="load-state">Loading the tracker…</p>';
+  load().then(function () {
+    paintUser(); paintQuarters(); onHash();
+    var h = document.getElementById('viewTitle'); if (h) h.focus();
+  }, function (err) {
+    view.innerHTML = '<div class="load-state"><p><strong>The tracker could not load.</strong></p><p>' + esc(err.message) + '</p><button type="button" class="btn btn-primary" id="retryBtn">Try again</button></div>';
+    document.getElementById('retryBtn').addEventListener('click', start);
+  });
+}
+start();
+})();
+</script>
+</body>
+</html>
+{% endblock %}

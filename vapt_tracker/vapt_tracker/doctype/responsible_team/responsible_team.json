@@ -1,0 +1,107 @@
+{
+ "actions": [],
+ "creation": "2026-12-04 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "team_name",
+  "disabled",
+  "team_email",
+  "members_section",
+  "members"
+ ],
+ "fields": [
+  {
+   "fieldname": "team_name",
+   "fieldtype": "Data",
+   "label": "Team Name",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled"
+  },
+  {
+   "fieldname": "team_email",
+   "fieldtype": "Data",
+   "label": "Team E-mail",
+   "options": "Email",
+   "description": "Group mailbox for overdue reminders. Members are e-mailed as well."
+  },
+  {
+   "fieldname": "members_section",
+   "fieldtype": "Section Break",
+   "label": "Members"
+  },
+  {
+   "fieldname": "members",
+   "fieldtype": "Table",
+   "label": "Members",
+   "options": "Responsible Team Member"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [
+  {
+   "link_doctype": "VAPT Finding",
+   "link_fieldname": "responsible_team"
+  },
+  {
+   "link_doctype": "VAPT Application",
+   "link_fieldname": "application_team"
+  }
+ ],
+ "modified": "2026-12-04 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "VAPT Tracker",
+ "name": "Responsible Team",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "VAPT Coordinator",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "VAPT Team Engineer",
+   "permlevel": 0,
+   "read": 1
+  },
+  {
+   "role": "VAPT Manager",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "field:team_name",
+ "naming_rule": "By fieldname",
+ "track_changes": 1,
+ "quick_entry": 1
+}

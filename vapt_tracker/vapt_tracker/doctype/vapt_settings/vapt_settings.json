@@ -1,0 +1,175 @@
+{
+ "actions": [],
+ "creation": "2026-12-04 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "ownership_section",
+  "cloud_team",
+  "target_section",
+  "critical_days",
+  "high_days",
+  "medium_days",
+  "target_col",
+  "low_days",
+  "informational_days",
+  "rules_section",
+  "require_evidence_for_revalidation",
+  "require_prod_fixed_to_close",
+  "escalation_after_days",
+  "rules_col",
+  "fy_start_month",
+  "comment_required_on_status_change",
+  "notify_section",
+  "send_overdue_emails",
+  "reminder_days_before"
+ ],
+ "fields": [
+  {
+   "fieldname": "ownership_section",
+   "fieldtype": "Section Break",
+   "label": "Ownership"
+  },
+  {
+   "fieldname": "cloud_team",
+   "fieldtype": "Link",
+   "label": "Cloud Team",
+   "options": "Responsible Team",
+   "reqd": 1,
+   "description": "Owns every server-level finding, and application-level findings for applications marked as Cloud-owned."
+  },
+  {
+   "fieldname": "target_section",
+   "fieldtype": "Section Break",
+   "label": "Target Remediation Days"
+  },
+  {
+   "fieldname": "critical_days",
+   "fieldtype": "Int",
+   "label": "Critical",
+   "default": "15",
+   "reqd": 1
+  },
+  {
+   "fieldname": "high_days",
+   "fieldtype": "Int",
+   "label": "High",
+   "default": "30",
+   "reqd": 1
+  },
+  {
+   "fieldname": "medium_days",
+   "fieldtype": "Int",
+   "label": "Medium",
+   "default": "60",
+   "reqd": 1
+  },
+  {
+   "fieldname": "target_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "low_days",
+   "fieldtype": "Int",
+   "label": "Low",
+   "default": "90",
+   "reqd": 1
+  },
+  {
+   "fieldname": "informational_days",
+   "fieldtype": "Int",
+   "label": "Informational",
+   "default": "180",
+   "reqd": 1
+  },
+  {
+   "fieldname": "rules_section",
+   "fieldtype": "Section Break",
+   "label": "Rules"
+  },
+  {
+   "fieldname": "require_evidence_for_revalidation",
+   "fieldtype": "Check",
+   "label": "Require evidence before Moved to revalidation",
+   "default": "1"
+  },
+  {
+   "fieldname": "require_prod_fixed_to_close",
+   "fieldtype": "Check",
+   "label": "Require Prod to be Fixed or N/A before closing",
+   "default": "1"
+  },
+  {
+   "fieldname": "escalation_after_days",
+   "fieldtype": "Int",
+   "label": "Escalate critical and high findings overdue by (days)",
+   "default": "7"
+  },
+  {
+   "fieldname": "rules_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "fy_start_month",
+   "fieldtype": "Int",
+   "label": "Financial Year Start Month",
+   "default": "4",
+   "description": "1 = January (calendar year), 4 = April."
+  },
+  {
+   "fieldname": "comment_required_on_status_change",
+   "fieldtype": "Check",
+   "label": "Require a remark on every status change",
+   "default": "0"
+  },
+  {
+   "fieldname": "notify_section",
+   "fieldtype": "Section Break",
+   "label": "Notifications"
+  },
+  {
+   "fieldname": "send_overdue_emails",
+   "fieldtype": "Check",
+   "label": "Send daily overdue and reminder e-mails",
+   "default": "1"
+  },
+  {
+   "fieldname": "reminder_days_before",
+   "fieldtype": "Int",
+   "label": "Remind this many days before the target date",
+   "default": "5"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-04 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "VAPT Tracker",
+ "name": "VAPT Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "VAPT Coordinator",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "VAPT Manager",
+   "permlevel": 0,
+   "read": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "issingle": 1,
+ "track_changes": 1
+}

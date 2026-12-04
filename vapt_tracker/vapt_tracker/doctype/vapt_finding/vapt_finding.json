@@ -1,0 +1,551 @@
+{
+ "actions": [],
+ "creation": "2026-12-04 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "tab_finding",
+  "context_section",
+  "assessment",
+  "application",
+  "assessment_quarter",
+  "financial_year",
+  "context_col",
+  "vendor_finding_id",
+  "finding_type",
+  "affected_item",
+  "vuln_section",
+  "title",
+  "description",
+  "recommendation",
+  "proof_of_concept",
+  "tab_risk",
+  "risk_section",
+  "severity",
+  "cvss_score",
+  "cvss_vector",
+  "risk_col",
+  "cause",
+  "impact",
+  "responsibility",
+  "difficulty",
+  "instances_section",
+  "instances",
+  "refs_section",
+  "references",
+  "tab_remediation",
+  "owner_section",
+  "responsible_team",
+  "auto_assigned_team",
+  "owner_overridden",
+  "override_reason",
+  "owner_col",
+  "assigned_engineer",
+  "status_section",
+  "status",
+  "vendor_status",
+  "date_identified",
+  "status_col2",
+  "target_date",
+  "closure_date",
+  "env_section",
+  "uat_state",
+  "uat_fixed_on",
+  "env_col",
+  "prod_state",
+  "prod_fixed_on",
+  "evidence_section",
+  "evidence",
+  "tab_history",
+  "log_section",
+  "status_log",
+  "tracking_section",
+  "is_overdue",
+  "days_remaining",
+  "tracking_col",
+  "needs_escalation",
+  "last_updated_by_user"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "VAPT-.YY.-.#####",
+   "default": "VAPT-.YY.-.#####",
+   "reqd": 1,
+   "hidden": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "tab_finding",
+   "fieldtype": "Tab Break",
+   "label": "Finding"
+  },
+  {
+   "fieldname": "context_section",
+   "fieldtype": "Section Break",
+   "label": "Context"
+  },
+  {
+   "fieldname": "assessment",
+   "fieldtype": "Link",
+   "label": "Assessment",
+   "options": "VAPT Assessment",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "application",
+   "fieldtype": "Link",
+   "label": "Application",
+   "options": "VAPT Application",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "assessment_quarter",
+   "fieldtype": "Data",
+   "label": "Assessment Quarter",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "financial_year",
+   "fieldtype": "Data",
+   "label": "Financial Year",
+   "read_only": 1
+  },
+  {
+   "fieldname": "context_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "vendor_finding_id",
+   "fieldtype": "Data",
+   "label": "Vendor Finding ID",
+   "description": "The vendor's own reference, used to match rows when a report is re-imported."
+  },
+  {
+   "fieldname": "finding_type",
+   "fieldtype": "Select",
+   "label": "Finding Type",
+   "options": "Application\nServer",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "affected_item",
+   "fieldtype": "Data",
+   "label": "Affected Server / Component",
+   "reqd": 1
+  },
+  {
+   "fieldname": "vuln_section",
+   "fieldtype": "Section Break",
+   "label": "Vulnerability"
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Vulnerability Title",
+   "reqd": 1,
+   "in_list_view": 1,
+   "bold": 1,
+   "length": 255
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text Editor",
+   "label": "Description"
+  },
+  {
+   "fieldname": "recommendation",
+   "fieldtype": "Text Editor",
+   "label": "VAPT Recommendation"
+  },
+  {
+   "fieldname": "proof_of_concept",
+   "fieldtype": "Text Editor",
+   "label": "Proof of Concept",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "tab_risk",
+   "fieldtype": "Tab Break",
+   "label": "Risk"
+  },
+  {
+   "fieldname": "risk_section",
+   "fieldtype": "Section Break",
+   "label": "Risk Rating"
+  },
+  {
+   "fieldname": "severity",
+   "fieldtype": "Select",
+   "label": "Severity",
+   "options": "Critical\nHigh\nMedium\nLow\nInformational",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cvss_score",
+   "fieldtype": "Float",
+   "label": "CVSS Base Score",
+   "precision": "1"
+  },
+  {
+   "fieldname": "cvss_vector",
+   "fieldtype": "Data",
+   "label": "CVSS Vector",
+   "length": 120,
+   "description": "For example CVSS:3.1/AV:A/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N"
+  },
+  {
+   "fieldname": "risk_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cause",
+   "fieldtype": "Select",
+   "label": "Cause",
+   "options": "Insufficient Authorization\nInsufficient Patch Management\nInsufficient Encryption\nInsufficient Input Validation\nInsecure Configuration\nInsufficient Transport Layer Protection\nInsecure Coding\nDesign and Logic Flaw\nApplication Misconfiguration\nOther",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "impact",
+   "fieldtype": "Select",
+   "label": "Impact",
+   "options": "Integrity Compromise\nInformation Disclosure\nUser Account Compromise\nApplication Process Bypass\nApplication Compromise\nEncryption Compromise\nDenial Of Service\nOther"
+  },
+  {
+   "fieldname": "responsibility",
+   "fieldtype": "Select",
+   "label": "Responsibility",
+   "options": "Developer\nNetwork Administrator\nDatabase Administrator\nOther",
+   "default": "Developer"
+  },
+  {
+   "fieldname": "difficulty",
+   "fieldtype": "Select",
+   "label": "Difficulty",
+   "options": "Easy\nMedium\nDifficult",
+   "default": "Medium"
+  },
+  {
+   "fieldname": "instances_section",
+   "fieldtype": "Section Break",
+   "label": "Affected Instances"
+  },
+  {
+   "fieldname": "instances",
+   "fieldtype": "Table",
+   "label": "Instances",
+   "options": "VAPT Finding Instance"
+  },
+  {
+   "fieldname": "refs_section",
+   "fieldtype": "Section Break",
+   "label": "CWE, CVE and References",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "references",
+   "fieldtype": "Table",
+   "label": "References",
+   "options": "VAPT Finding Reference"
+  },
+  {
+   "fieldname": "tab_remediation",
+   "fieldtype": "Tab Break",
+   "label": "Remediation"
+  },
+  {
+   "fieldname": "owner_section",
+   "fieldtype": "Section Break",
+   "label": "Ownership and Assignment"
+  },
+  {
+   "fieldname": "responsible_team",
+   "fieldtype": "Link",
+   "label": "Responsible Team",
+   "options": "Responsible Team",
+   "permlevel": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Set automatically from the ownership rules."
+  },
+  {
+   "fieldname": "auto_assigned_team",
+   "fieldtype": "Link",
+   "label": "Rule-based Team",
+   "options": "Responsible Team",
+   "read_only": 1
+  },
+  {
+   "fieldname": "owner_overridden",
+   "fieldtype": "Check",
+   "label": "Ownership Overridden",
+   "read_only": 1
+  },
+  {
+   "fieldname": "override_reason",
+   "fieldtype": "Small Text",
+   "label": "Override Reason",
+   "permlevel": 1,
+   "description": "Required when the team differs from the rule-based team."
+  },
+  {
+   "fieldname": "owner_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "assigned_engineer",
+   "fieldtype": "Link",
+   "label": "Assigned Engineer",
+   "options": "User",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status_section",
+   "fieldtype": "Section Break",
+   "label": "Status and Dates"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Open\nAddressed\nMoved to revalidation\nReconfirmation\nReopened\nClosed",
+   "default": "Open",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "vendor_status",
+   "fieldtype": "Select",
+   "label": "Vendor Status",
+   "options": "Vulnerable\nAccepted Risk\nFixed\nConfirmed Fixed",
+   "default": "Vulnerable",
+   "in_standard_filter": 1,
+   "description": "The vendor's own view of the finding, separate from our workflow."
+  },
+  {
+   "fieldname": "date_identified",
+   "fieldtype": "Date",
+   "label": "Date Identified",
+   "reqd": 1,
+   "default": "Today"
+  },
+  {
+   "fieldname": "status_col2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "target_date",
+   "fieldtype": "Date",
+   "label": "Target Remediation Date",
+   "permlevel": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "closure_date",
+   "fieldtype": "Date",
+   "label": "Closure Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "env_section",
+   "fieldtype": "Section Break",
+   "label": "Environments"
+  },
+  {
+   "fieldname": "uat_state",
+   "fieldtype": "Select",
+   "label": "UAT",
+   "options": "Pending\nFixed\nN/A",
+   "default": "Pending",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "uat_fixed_on",
+   "fieldtype": "Date",
+   "label": "UAT Fixed On"
+  },
+  {
+   "fieldname": "env_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "prod_state",
+   "fieldtype": "Select",
+   "label": "Prod",
+   "options": "Pending\nFixed\nN/A",
+   "default": "Pending",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "prod_fixed_on",
+   "fieldtype": "Date",
+   "label": "Prod Fixed On"
+  },
+  {
+   "fieldname": "evidence_section",
+   "fieldtype": "Section Break",
+   "label": "Evidence"
+  },
+  {
+   "fieldname": "evidence",
+   "fieldtype": "Table",
+   "label": "Evidence",
+   "options": "VAPT Finding Evidence"
+  },
+  {
+   "fieldname": "tab_history",
+   "fieldtype": "Tab Break",
+   "label": "History"
+  },
+  {
+   "fieldname": "log_section",
+   "fieldtype": "Section Break",
+   "label": "Change History"
+  },
+  {
+   "fieldname": "status_log",
+   "fieldtype": "Table",
+   "label": "History",
+   "options": "VAPT Status Log",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tracking_section",
+   "fieldtype": "Section Break",
+   "label": "Tracking",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "is_overdue",
+   "fieldtype": "Check",
+   "label": "Overdue",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "days_remaining",
+   "fieldtype": "Int",
+   "label": "Days Remaining (negative = overdue)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tracking_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "needs_escalation",
+   "fieldtype": "Check",
+   "label": "Needs Management Escalation",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "last_updated_by_user",
+   "fieldtype": "Data",
+   "label": "Last Updated By",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-04 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "VAPT Tracker",
+ "name": "VAPT Finding",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "System Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "VAPT Coordinator",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "import": 1
+  },
+  {
+   "role": "VAPT Coordinator",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "VAPT Team Engineer",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "VAPT Team Engineer",
+   "permlevel": 1,
+   "read": 1
+  },
+  {
+   "role": "VAPT Manager",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "VAPT Manager",
+   "permlevel": 1,
+   "read": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field",
+ "track_changes": 1,
+ "allow_import": 1,
+ "title_field": "title",
+ "show_title_field_in_link": 1,
+ "search_fields": "title,application,severity,responsible_team"
+}

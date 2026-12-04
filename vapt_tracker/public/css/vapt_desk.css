@@ -1,0 +1,10 @@
+/* Small touches inside the Frappe desk for VAPT Tracker records. */
+.vapt-owner-note {
+	margin: 0 0 12px;
+	padding: 10px 12px;
+	border-left: 3px solid var(--primary, #2563eb);
+	background: var(--control-bg, #f3f4f6);
+	border-radius: 4px;
+	font-size: var(--text-md, 13px);
+}
+.vapt-owner-note.vapt-overridden { border-left-color: var(--orange-500, #f97316); }
