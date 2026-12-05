@@ -57,6 +57,12 @@
   "prod_fixed_on",
   "evidence_section",
   "evidence",
+  "justification_section",
+  "justification_category",
+  "justification",
+  "justification_col",
+  "justification_by",
+  "justification_on",
   "tab_history",
   "log_section",
   "status_log",
@@ -406,6 +412,39 @@
    "fieldtype": "Table",
    "label": "Evidence",
    "options": "VAPT Finding Evidence"
+  },
+  {
+   "fieldname": "justification_section",
+   "fieldtype": "Section Break",
+   "label": "Justification for not closing"
+  },
+  {
+   "fieldname": "justification_category",
+   "fieldtype": "Select",
+   "label": "Reason category",
+   "options": "\nThird-party or vendor dependency\nBusiness or operational constraint\nCompensating control in place\nNot exploitable in our environment\nWaiting for a scheduled release\nOther"
+  },
+  {
+   "fieldname": "justification",
+   "fieldtype": "Small Text",
+   "label": "Justification"
+  },
+  {
+   "fieldname": "justification_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "justification_by",
+   "fieldtype": "Link",
+   "label": "Written by",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "justification_on",
+   "fieldtype": "Datetime",
+   "label": "Written on",
+   "read_only": 1
   },
   {
    "fieldname": "tab_history",

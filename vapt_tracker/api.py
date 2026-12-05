@@ -13,6 +13,7 @@ from frappe.utils import cint, flt, get_datetime, getdate, nowdate
 
 from vapt_tracker import queries
 from vapt_tracker.rules import (
+	JUSTIFICATION_CATEGORIES,
 	CAUSES,
 	DIFFICULTIES,
 	ENV_STATES,
@@ -114,6 +115,7 @@ def _finding_rows(quarter, app_index):
 			"owner_overridden", "status", "vendor_status", "date_identified", "target_date",
 			"closure_date", "uat_state", "uat_fixed_on", "prod_state", "prod_fixed_on",
 			"vendor_finding_id", "assessment",
+			"justification_category", "justification", "justification_by", "justification_on",
 		],
 		order_by="creation asc",
 		limit_page_length=0,
@@ -135,6 +137,8 @@ def _finding_rows(quarter, app_index):
 	engineers = {}
 	for u in {r.assigned_engineer for r in rows if r.assigned_engineer}:
 		engineers[u] = frappe.db.get_value("User", u, "full_name") or u
+	for u in {r.justification_by for r in rows if r.justification_by}:
+		full_names.setdefault(u, frappe.db.get_value("User", u, "full_name") or u)
 
 	history = {}
 	for log in logs:
@@ -148,6 +152,10 @@ def _finding_rows(quarter, app_index):
 			text = _("Owner changed from {0} to {1}.").format(
 				log.from_value or "-", log.to_value or "-"
 			) + (f" {_('Reason')}: {log.remarks}" if log.remarks else "")
+		elif log.event in ("Justification added", "Justification updated"):
+			text = f"{log.event}. {log.remarks or ''}".strip()
+		elif log.event == "Justification removed":
+			text = _("Justification removed.")
 		elif log.event == "Created":
 			text = _("Finding created.") + (f" {log.remarks}" if log.remarks else "")
 		history.setdefault(log.parent, []).append(
@@ -197,6 +205,16 @@ def _finding_rows(quarter, app_index):
 					"state": r.prod_state or "Pending",
 					"date": str(r.prod_fixed_on) if r.prod_fixed_on else None,
 				},
+				"justification": (
+					{
+						"category": r.justification_category or "",
+						"text": r.justification,
+						"by": full_names.get(r.justification_by, r.justification_by or ""),
+						"on": get_datetime(r.justification_on).strftime("%Y-%m-%d %H:%M") if r.justification_on else "",
+					}
+					if r.justification
+					else None
+				),
 				"history": history.get(r.name, []),
 			}
 		)
@@ -251,6 +269,7 @@ def bootstrap(quarter=None):
 			"impacts": list(IMPACTS),
 			"responsibilities": list(RESPONSIBILITIES),
 			"difficulties": list(DIFFICULTIES),
+			"justificationCategories": list(JUSTIFICATION_CATEGORIES),
 		},
 	}
 
@@ -337,6 +356,18 @@ def change_owner(finding, team, reason):
 	doc.override_reason = reason
 	doc.save()
 	return {"team": doc.responsible_team, "overridden": cint(doc.owner_overridden)}
+
+
+@frappe.whitelist()
+def set_justification(finding, category, justification):
+	_finding(finding).set_justification(category, justification)
+	return {"ok": True}
+
+
+@frappe.whitelist()
+def clear_justification(finding):
+	_finding(finding).clear_justification()
+	return {"ok": True}
 
 
 @frappe.whitelist()

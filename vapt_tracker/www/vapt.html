@@ -13,9 +13,9 @@
 <script>
   // Apply the saved theme (or the device's light/dark setting) before first paint.
   (function () {
-    var ok = ['navy','indigo','ocean','plum','graphite','lightside','dark'], p = null;
+    var p = null;
     try { p = localStorage.getItem('vapt.palette'); } catch (e) { p = null; }
-    if (!p || ok.indexOf(p) === -1) p = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'navy';
+    if (p !== 'dark' && p !== 'navy') p = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'navy';
     document.documentElement.setAttribute('data-palette', p);
   })();
 </script>
@@ -45,14 +45,6 @@
   --red-ink:color-mix(in srgb,var(--red) 85%,var(--text));
   --radius:10px;
   color-scheme:light;
-}
-html[data-palette="indigo"]{ --side:#1E1B4B; --blue:#4F46E5; --bg:#F4F4FA; --line:#DEDDEF; }
-html[data-palette="ocean"]{ --side:#083344; --blue:#0E7490; --bg:#F1F6F8; --line:#D3E2E6; }
-html[data-palette="plum"]{ --side:#2E1065; --blue:#7C3AED; --bg:#F6F4FB; --line:#E2DCEF; }
-html[data-palette="graphite"]{ --side:#1F2328; --blue:#2F3A4A; --bg:#F3F4F5; --line:#DADDE1; --side-accent:#C9D1DC; }
-html[data-palette="lightside"]{
-  --side:#FFFFFF; --side-text:#14213D; --side-muted:#5A6779; --side-hover:#F1F4F9;
-  --side-active:#E5EEFC; --side-active-text:#1D5FD1; --side-line:#DCE3EC; --side-accent:#1D5FD1;
 }
 html[data-palette="dark"]{
   --bg:#0D1524; --surface:#151F33; --line:#283750; --text:#E5EBF4; --muted:#9AA8BD;
@@ -124,7 +116,12 @@ textarea.input{min-height:72px;resize:vertical}
 .nav a[aria-current="page"]{background:var(--side-active);color:var(--side-active-text);font-weight:600}
 .nav a[aria-current="page"]::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:4px;border-radius:0 4px 4px 0;background:var(--side-accent)}
 .sidebar :focus-visible{outline-color:var(--side-accent)}
-.side-user{margin-top:auto;display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--side-line);border-radius:10px}
+.side-user{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding:10px;border:1px solid var(--side-line);border-radius:10px}
+.side-user .who{display:flex;gap:10px;align-items:center;min-width:0}
+.side-user .who > span:last-child{min-width:0}
+.side-out{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:32px;padding:5px 10px;border:1px solid var(--side-line);border-radius:8px;background:transparent;color:var(--side-text);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.side-out:hover{background:var(--side-hover)}
+.side-out svg{width:16px;height:16px;flex:none;opacity:.9}
 .avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;background:var(--side-active);color:var(--side-active-text);flex:none}
 .side-user .nm{font-weight:600;line-height:1.25}
 .side-user .rl{font-size:12px;color:var(--side-muted)}
@@ -133,12 +130,9 @@ textarea.input{min-height:72px;resize:vertical}
   display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;
   padding:10px max(24px,env(safe-area-inset-right)) 10px 24px;border-bottom:1px solid var(--line);background:var(--surface);
 }
-.signout-btn{margin-right:auto}
-.theme-name{font-size:12.5px;color:var(--muted);min-width:84px;text-align:right}
-.palette{display:flex;gap:6px}
-.swatch{width:24px;height:24px;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0;position:relative}
-.swatch[aria-checked="true"]{box-shadow:0 0 0 2px var(--text)}
-.swatch[aria-checked="true"]::after{content:"";position:absolute;inset:6px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.signout-btn{display:none}
+.theme-btn{display:inline-flex;align-items:center;gap:8px}
+.theme-btn svg{width:16px;height:16px;flex:none}
 .content{padding:24px max(24px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) 24px;max-width:1280px;width:100%}
 .content:focus{outline:none}
 .view-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
@@ -155,16 +149,19 @@ textarea.input{min-height:72px;resize:vertical}
 .filters .field.grow{max-width:none;flex:2 1 240px}
 .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:18px}
 
-/* KPIs */
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:0 0 18px;padding:0;list-style:none}
-.kpi{position:relative;padding:16px 16px 14px 18px;overflow:hidden}
-.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent,var(--blue))}
-.kpi.red{--accent:var(--red)} .kpi.amber{--accent:var(--amber)} .kpi.green{--accent:var(--green)}
-.kpi-label{font-size:12.5px;color:var(--muted);font-weight:500}
-.kpi-val{font-size:30px;font-weight:600;line-height:1.15;margin:6px 0 4px;letter-spacing:-.02em}
-.kpi-val small{font-size:15px;font-weight:500;color:var(--muted)}
-.kpi.red .kpi-val{color:var(--red-ink)} .kpi.amber .kpi-val{color:var(--amber-ink)} .kpi.green .kpi-val{color:var(--green-ink)}
-.kpi-sub{font-size:12.5px;color:var(--muted)}
+/* KPIs: one ruled line, six measures */
+.kl{margin:0 0 18px;background:var(--surface);border:1px solid var(--line);border-top:2px solid var(--text);border-radius:var(--radius);overflow-x:auto;-webkit-overflow-scrolling:touch}
+.kl-row{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));min-width:900px;margin:0;padding:0;list-style:none}
+.kl-cell{display:flex;flex-direction:column;gap:6px;padding:16px 18px 18px;border-left:1px solid var(--line);min-width:0}
+.kl-cell:first-child{border-left:0;background:var(--surface-2)}
+.kl-label{font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);line-height:1.3;min-height:30px}
+.kl-val{font-size:34px;font-weight:500;line-height:1.05;letter-spacing:-.02em;color:var(--kl-ink,var(--text))}
+.kl-val small{font-size:.5em;font-weight:600;margin-left:2px;color:inherit}
+.kl-note{font-size:13px;color:var(--text);line-height:1.4}
+.kl-cell.red{--kl-ink:var(--red-ink)} .kl-cell.amber{--kl-ink:var(--amber-ink)}
+.kl .progress{margin-top:2px;height:4px;border-radius:0;background:var(--line)}
+.kl .progress > span{border-radius:0;background:var(--text)}
+.kl::after{content:"";display:block;height:0;border-bottom:3px double var(--line)}
 .progress{height:8px;border-radius:999px;background:var(--gray-soft);overflow:hidden;margin-top:8px}
 .progress > span{display:block;height:100%;background:var(--green);border-radius:999px}
 
@@ -343,6 +340,7 @@ fieldset.field legend{padding:0;margin-bottom:6px}
   .brand{padding:0}
   .brand-text{display:none}
   .side-user{display:none}
+  .signout-btn{display:inline-flex;align-items:center;gap:6px}
   .nav{flex-direction:row;flex:1;min-width:0;overflow-x:auto;gap:4px;scrollbar-width:none}
   .nav a{white-space:nowrap;padding:8px 10px}
   .nav a[aria-current="page"]::before{left:10px;right:10px;top:auto;bottom:0;width:auto;height:3px;border-radius:3px 3px 0 0}
@@ -356,8 +354,6 @@ fieldset.field legend{padding:0;margin-bottom:6px}
   .srow{grid-template-columns:minmax(0,1fr) 34px;gap:6px 10px}
   .srow .sbar{grid-column:1 / -1;grid-row:2}
   .statlist{grid-template-columns:1fr}
-  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .kpi-val{font-size:26px}
   .env-grid{grid-template-columns:40px minmax(0,1fr)}
   .env-grid input{grid-column:2}
 }
@@ -365,14 +361,21 @@ fieldset.field legend{padding:0;margin-bottom:6px}
   .brand{display:none}
   .nav{justify-content:space-between}
   .nav a{padding:8px 7px}
-  .theme-name{min-width:0}
 }
 @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+
+/* Justification for findings a team cannot close */
+.just-quote{margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.just-cat{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+.just-by{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.just-actions{display:flex;gap:8px;flex-wrap:wrap}
+.just-form textarea{min-height:92px}
+.badge.just{background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
 
 /* Added for the Frappe build */
 :root{--sev-info:#4C8DB5}
 .sev-informational{--c:var(--sev-info)}
-.quarter-wrap{display:flex;align-items:center;gap:8px;margin-right:auto;margin-left:10px}
+.quarter-wrap{display:flex;align-items:center;gap:8px;margin-right:auto}
 .quarter-wrap select{min-width:150px;padding:6px 10px;height:auto}
 .load-state{padding:48px 16px;text-align:center;color:var(--muted)}
 .load-state button{margin-top:12px}
@@ -398,16 +401,18 @@ fieldset.field legend{padding:0;margin-bottom:6px}
       </ul>
     </nav>
     <div class="side-user">
-      <span class="avatar" aria-hidden="true" id="userInitials"></span>
-      <span><span class="nm" id="userName"></span><br><span class="rl" id="userRole"></span></span>
+      <div class="who">
+        <span class="avatar" aria-hidden="true" id="userInitials"></span>
+        <span><span class="nm" id="userName"></span><br><span class="rl" id="userRole"></span></span>
+      </div>
+      <button type="button" class="side-out" id="signOutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>Sign out</button>
     </div>
   </aside>
   <div class="main">
     <header class="topbar">
-      <button type="button" class="btn btn-ghost btn-sm signout-btn" id="signOutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>Sign out</button>
+      <button type="button" class="btn btn-ghost btn-sm signout-btn" id="signOutBtnTop">Sign out</button>
       <div class="quarter-wrap"><label class="sr-only" for="quarterSel">Quarter</label><select class="input" id="quarterSel" aria-label="Quarter"></select></div>
-      <span class="theme-name" id="themeName" aria-live="polite"></span>
-      <div class="palette" role="radiogroup" aria-label="Colour theme" id="paletteGroup"></div>
+      <button type="button" class="btn btn-ghost btn-sm theme-btn" id="themeBtn" aria-pressed="false"></button>
     </header>
     <main class="content" id="view" tabindex="-1"></main>
   </div>
@@ -438,6 +443,8 @@ var SEV_RANK = { Critical:0, High:1, Medium:2, Low:3, Informational:4 };
 var SLA = { Critical:15, High:30, Medium:60, Low:90, Informational:180 };
 var STATUSES = ['Open','Addressed','Moved to revalidation','Reconfirmation','Reopened','Closed'];
 var COORD_ONLY = ['Reconfirmation','Reopened','Closed'];
+var JUST_CATS = ['Third-party or vendor dependency','Business or operational constraint','Compensating control in place','Not exploitable in our environment','Waiting for a scheduled release','Other'];
+var JUST_MIN = 15;
 var ST_CLASS = { 'Open':'st-open', 'Addressed':'st-addressed', 'Moved to revalidation':'st-reval', 'Reconfirmation':'st-reconf', 'Reopened':'st-reopened', 'Closed':'st-closed' };
 var ENV_STATES = ['Pending','Fixed','N/A'];
 var ASSESS = ['Completed','Remediation','In progress','Not started'];
@@ -477,6 +484,7 @@ function applyBoot(b) {
   AS_OF = b.asOf; QUARTER = b.quarter; QUARTERS = (b.quarters && b.quarters.quarters) || [QUARTER];
   ME = b.user; USER = ME.full_name || ME.user;
   CLOUD = b.cloudTeam; TEAMS = b.teams; ENGINEERS = b.engineers; APPS = b.apps;
+  if (b.vocab.justificationCategories) JUST_CATS = b.vocab.justificationCategories;
   SEVS = b.vocab.severities; STATUSES = b.vocab.statuses; ENV_STATES = b.vocab.envStates;
   SEV_RANK = {}; SEVS.forEach(function (s, i) { SEV_RANK[s] = i; });
   SLA = b.sla;
@@ -605,6 +613,7 @@ function toast(msg, isError) {
 
 /* ======================= Badges ======================= */
 function sevBadge(s) { return '<span class="badge tint sev sev-' + slug(s) + '">' + esc(s) + '</span>'; }
+function justBadge(f) { return f.justification ? '<span class="badge just" title="A written justification is recorded for this finding">Justified</span>' : ''; }
 function statusBadge(s) { return '<span class="badge tint st ' + ST_CLASS[s] + '">' + esc(s) + '</span>'; }
 function teamBadge(t, label) { return '<span class="badge ' + (t === CLOUD ? 'team-cloud' : 'team-other') + '">' + esc(t) + '</span>' + (label ? '<span>' + esc(label) + '</span>' : ''); }
 function overrideBadge(f) { return f.overridden ? ' <span class="badge tint override">Overridden</span>' : ''; }
@@ -650,15 +659,7 @@ function renderDashBody() {
   var list = state.findings.filter(function (f) { return (!d.app || f.app === d.app) && (!d.team || f.team === d.team) && (!d.sev || f.sev === d.sev); });
   var t = tally(list);
 
-  var kpis = '<ul class="kpis">' +
-    kpi('', 'Total findings', t.total, t.app + ' application · ' + t.srv + ' server') +
-    kpi('red', 'Critical and high', t.critHigh, t.critHighOpen + ' still open') +
-    kpi('amber', 'Open', t.open, 'Every status except Closed') +
-    kpi('red', 'Overdue', t.overdue, 'Open and past target date') +
-    kpi('green', 'Closed', t.closed, 'Verified and finished') +
-    '<li class="card kpi green"><div class="kpi-label">Remediation complete</div><div class="kpi-val">' + t.pct + '<small>%</small></div>' +
-      '<div class="progress" role="progressbar" aria-label="Remediation complete" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + t.pct + '"><span style="width:' + t.pct + '%"></span></div>' +
-      '<div class="kpi-sub" style="margin-top:6px">' + t.closed + ' of ' + t.total + ' closed</div></li></ul>';
+  var kpis = kpiLine(t);
 
   // Findings by status
   var stCounts = STATUSES.map(function (s) { return { s:s, n: list.filter(function (f) { return f.status === s; }).length }; });
@@ -708,8 +709,24 @@ function renderDashBody() {
     '</div>';
 }
 
-function kpi(tone, label, val, sub) {
-  return '<li class="card kpi ' + tone + '"><div class="kpi-label">' + esc(label) + '</div><div class="kpi-val">' + val + '</div><div class="kpi-sub">' + esc(sub) + '</div></li>';
+function kpiLine(t) {
+  function cell(tone, label, val, note, extra) {
+    return '<li class="kl-cell ' + tone + '"><div class="kl-label">' + esc(label) + '</div><div class="kl-val">' + val + '</div>' + (extra || '') + '<div class="kl-note">' + esc(note) + '</div></li>';
+  }
+  var ch = t.critHigh, cho = t.critHighOpen;
+  var chNote = !ch ? 'None in this selection' : !cho ? (ch === 1 ? 'The one is closed' : 'All closed') : cho === ch ? (ch === 1 ? 'Still open' : ch === 2 ? 'Both still open' : 'All ' + ch + ' still open') : cho + ' of ' + ch + ' still open';
+  var openNote = !t.open ? 'Nothing open' : t.open === t.total ? 'Nothing has left the queue' : plural(t.total - t.open, 'finding') + ' closed so far';
+  var odNote = !t.overdue ? 'Nothing past target date' : t.overdue === t.total ? 'All ' + t.total + ' are past target date' : t.overdue + ' open and past target date';
+  var clNote = !t.closed ? 'Nothing verified yet' : t.closed === t.total ? 'All verified' : t.closed + ' verified and finished';
+  var bar = '<div class="progress" role="progressbar" aria-label="Remediation complete" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + t.pct + '"><span style="width:' + t.pct + '%"></span></div>';
+  return '<section class="kl" aria-label="Findings summary"><ul class="kl-row">' +
+    cell('', 'Total findings', t.total, t.app + ' application, ' + t.srv + ' server') +
+    cell(cho ? 'red' : '', 'Critical and high', ch, chNote) +
+    cell(t.open ? 'amber' : '', 'Open', t.open, openNote) +
+    cell(t.overdue ? 'red' : '', 'Overdue', t.overdue, odNote) +
+    cell('', 'Closed', t.closed, clNote) +
+    cell('', 'Remediation complete', t.pct + '<small>%</small>', t.closed + ' of ' + t.total + ' closed', bar) +
+  '</ul></section>';
 }
 function stackRows(rows) {
   var max = Math.max.apply(null, [1].concat(rows.map(function (r) { return r.total; })));
@@ -802,7 +819,7 @@ function renderFindingsBody() {
       '<td>' + esc(f.type) + '</td>' +
       '<td>' + sevBadge(f.sev) + '</td>' +
       '<td><div class="badges">' + teamBadge(f.team) + overrideBadge(f) + '</div></td>' +
-      '<td>' + statusBadge(f.status) + '</td>' +
+      '<td><div class="badges">' + statusBadge(f.status) + justBadge(f) + '</div></td>' +
       '<td>' + envCell(f.uat) + '</td><td>' + envCell(f.prod) + '</td>' +
       '<td class="nowrap">' + tgt + '</td></tr>';
   }).join('') : '<tr><td colspan="10" class="empty">No findings match these filters. Try clearing the search or choosing All.</td></tr>';
@@ -841,7 +858,7 @@ function renderTeams() {
 var detailDlg = document.getElementById('detailDlg');
 function openDetail(id) {
   if (!byId(id)) return;
-  state.openId = id;
+  state.openId = id; state.editJust = false;
   renderDetail();
   if (!detailDlg.open) detailDlg.showModal();
   document.getElementById('dlgTitle').focus();
@@ -862,7 +879,7 @@ function renderDetail() {
   detailDlg.innerHTML =
     '<div class="dlg-head"><div><div class="dlg-ids">' + esc(f.id) + ' · ' + esc(app.id) + ' ' + esc(app.name) + '</div>' +
       '<h2 id="dlgTitle" tabindex="-1">' + esc(f.title) + '</h2>' +
-      '<div class="badges">' + sevBadge(f.sev) + statusBadge(f.status) + teamBadge(f.team) + overrideBadge(f) +
+      '<div class="badges">' + sevBadge(f.sev) + statusBadge(f.status) + justBadge(f) + teamBadge(f.team) + overrideBadge(f) +
         (isOverdue(f) ? '<span class="badge tint overdue-badge">' + plural(daysOverdue(f), 'day') + ' overdue</span>' : '') + '</div></div>' +
       '<button type="button" class="icon-btn" data-close aria-label="Close">' + CLOSE_ICON + '</button></div>' +
     '<div class="dlg-body"><div class="dlg-grid">' +
@@ -896,12 +913,40 @@ function renderDetail() {
         '<div class="panel" role="group" aria-labelledby="envHead"><h3 class="sec" id="envHead">Environments</h3>' +
           '<div class="env-grid">' + envRow(f, 'UAT') + envRow(f, 'Prod') + '</div>' +
           '<p class="hint" id="envNote" style="margin-top:8px">' + (isClosed(f) ? 'Reopen the finding to change these.' : !ME.can_write ? 'Your role can view but not change these.' : 'Choosing Fixed sets the date to today. You can edit it.') + '</p></div>' +
+        justPanel(f) +
         (ME.can_override_owner ? '<form class="panel" id="ownerForm" novalidate><h3 class="sec">Change owner</h3>' +
           '<div class="field"><label for="ownerTeam">New responsible team</label><select class="input" id="ownerTeam">' + TEAMS.map(function (t) { return opt(t, t, t === f.team); }).join('') + '</select></div>' +
           '<div class="field"><label for="ownerReason">Reason (required)</label><textarea class="input" id="ownerReason" aria-describedby="ownerErr" placeholder="Why should another team own this finding?"></textarea><p class="field-err" id="ownerErr" role="alert"></p></div>' +
           '<button type="submit" class="btn btn-ghost btn-sm">Change owner</button></form>' : '') +
       '</div>' +
     '</div></div>';
+}
+
+function justPanel(f) {
+  var j = f.justification, canEdit = ME.can_write && !isClosed(f), editing = canEdit && (!j || state.editJust);
+  var h = '<div class="panel" id="justPanel"><h3 class="sec">Justification for not closing</h3>';
+  if (j && !editing) {
+    h += '<p class="just-cat">' + esc(j.category) + '</p><p class="just-quote">' + esc(j.text) + '</p>' +
+      '<p class="just-by">Written by ' + esc(j.by) + (j.on ? ', ' + fmt(j.on.slice(0, 10)) + ' ' + esc(j.on.slice(11)) : '') + '</p>' +
+      (canEdit ? '<div class="just-actions"><button type="button" class="btn btn-ghost btn-sm" id="justEdit">Edit</button><button type="button" class="btn btn-ghost btn-sm" id="justClear">Remove</button></div>' : '');
+  } else if (editing) {
+    h += '<form class="just-form" id="justForm" novalidate>' +
+      '<p class="hint" style="margin:0 0 10px">Use this when the team cannot fix the finding and has a valid reason. The reason is saved with your name and the date, and it appears in the history.</p>' +
+      '<div class="field"><label for="justCat">Reason category</label><select class="input" id="justCat">' + opt('', 'Choose a reason', !j) + JUST_CATS.map(function (c) { return opt(c, c, !!j && j.category === c); }).join('') + '</select></div>' +
+      '<div class="field"><label for="justText">Justification</label><textarea class="input" id="justText" aria-describedby="justErr" placeholder="What stops the team from closing this, and what has been done or decided instead?">' + esc(j ? j.text : '') + '</textarea><p class="field-err" id="justErr" role="alert"></p></div>' +
+      '<div class="just-actions"><button type="submit" class="btn btn-primary btn-sm">Save justification</button>' + (j ? '<button type="button" class="btn btn-ghost btn-sm" id="justCancel">Cancel</button>' : '') + '</div></form>';
+  } else {
+    h += '<p class="hint" style="margin:0">' + (j ? '' : isClosed(f) ? 'No justification was recorded.' : 'No justification recorded. Your role can view but not add one.') + '</p>';
+  }
+  return h + '</div>';
+}
+function saveJustification(id, category, text) {
+  state.editJust = false;
+  return api('set_justification', { finding: id, category: category, justification: text }).then(function () { return saved('Justification saved'); }, failed);
+}
+function clearJustification(id) {
+  state.editJust = false;
+  return api('clear_justification', { finding: id }).then(function () { return saved('Justification removed'); }, failed);
 }
 
 /* ======================= Add finding ======================= */
@@ -1000,8 +1045,20 @@ detailDlg.addEventListener('change', function (e) {
   else if (id === 'uatDate' && e.target.value) setEnv(f.id, 'UAT', 'Fixed', e.target.value);
   else if (id === 'prodDate' && e.target.value) setEnv(f.id, 'Prod', 'Fixed', e.target.value);
 });
+detailDlg.addEventListener('click', function (e) {
+  var f = byId(state.openId); if (!f) return;
+  if (e.target.closest('#justEdit')) { state.editJust = true; renderDetail(); var t = document.getElementById('justText'); if (t) t.focus(); }
+  else if (e.target.closest('#justCancel')) { state.editJust = false; renderDetail(); }
+  else if (e.target.closest('#justClear')) { if (window.confirm('Remove this justification? The removal is recorded in the history.')) clearJustification(f.id); }
+});
 detailDlg.addEventListener('submit', function (e) {
   e.preventDefault();
+  if (e.target.id === 'justForm') {
+    var jf = byId(state.openId), cat = document.getElementById('justCat').value, txt = document.getElementById('justText').value.trim(), jerr = document.getElementById('justErr');
+    if (!cat) { jerr.textContent = 'Choose a reason category.'; document.getElementById('justCat').focus(); return; }
+    if (txt.length < JUST_MIN) { jerr.textContent = 'Explain the reason in at least ' + JUST_MIN + ' characters.'; document.getElementById('justText').focus(); return; }
+    saveJustification(jf.id, cat, txt); return;
+  }
   if (e.target.id !== 'ownerForm') return;
   var f = byId(state.openId), team = document.getElementById('ownerTeam').value, reason = document.getElementById('ownerReason').value.trim(), err = document.getElementById('ownerErr');
   if (team === f.team) { err.textContent = 'Choose a different team from the current owner.'; document.getElementById('ownerTeam').focus(); return; }
@@ -1009,7 +1066,7 @@ detailDlg.addEventListener('submit', function (e) {
   changeOwner(f.id, team, reason);
 });
 detailDlg.addEventListener('close', function () {
-  var id = state.openId; state.openId = null;
+  var id = state.openId; state.openId = null; state.editJust = false;
   var back = id && view.querySelector('[data-open="' + id + '"]');
   if (back) back.focus();
 });
@@ -1024,51 +1081,27 @@ addDlg.addEventListener('submit', function (e) {
 });
 addDlg.addEventListener('close', function () { var b = document.getElementById('addBtn'); if (b) b.focus(); });
 
-/* ======================= Themes ======================= */
-var PALETTES = [
-  { id:'navy', name:'Navy', a:'#0B2545', b:'#1D5FD1' },
-  { id:'indigo', name:'Indigo', a:'#1E1B4B', b:'#4F46E5' },
-  { id:'ocean', name:'Ocean', a:'#083344', b:'#0E7490' },
-  { id:'plum', name:'Plum', a:'#2E1065', b:'#7C3AED' },
-  { id:'graphite', name:'Graphite', a:'#1F2328', b:'#2F3A4A' },
-  { id:'lightside', name:'Light sidebar', a:'#FFFFFF', b:'#1D5FD1' },
-  { id:'dark', name:'Dark', a:'#0D1524', b:'#5E9BFF' }
-];
-var pg = document.getElementById('paletteGroup');
-PALETTES.forEach(function (p) {
-  var b = document.createElement('button');
-  b.type = 'button'; b.className = 'swatch'; b.setAttribute('role', 'radio');
-  b.setAttribute('data-palette', p.id); b.setAttribute('aria-label', p.name); b.title = p.name;
-  b.style.background = 'linear-gradient(135deg,' + p.a + ' 0 50%,' + p.b + ' 50% 100%)';
-  pg.appendChild(b);
-});
-function applyPalette(id, save) {
-  var p = PALETTES.filter(function (x) { return x.id === id; })[0] || PALETTES[0];
-  document.documentElement.setAttribute('data-palette', p.id);
-  pg.querySelectorAll('.swatch').forEach(function (b) {
-    var on = b.getAttribute('data-palette') === p.id;
-    b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
-  });
-  document.getElementById('themeName').textContent = p.name;
-  if (save) { try { localStorage.setItem('vapt.palette', p.id); } catch (e) { /* storage unavailable */ } }
+/* ======================= Theme: navy, with a dark-mode switch ======================= */
+var MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+var SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+var themeBtn = document.getElementById('themeBtn');
+function applyTheme(mode, save) {
+  var dark = mode === 'dark';
+  document.documentElement.setAttribute('data-palette', dark ? 'dark' : 'navy');
+  themeBtn.innerHTML = (dark ? SUN : MOON) + '<span>' + (dark ? 'Light mode' : 'Dark mode') + '</span>';
+  themeBtn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+  if (save) { try { localStorage.setItem('vapt.palette', dark ? 'dark' : 'navy'); } catch (e) { /* storage unavailable */ } }
 }
-pg.addEventListener('click', function (e) { var b = e.target.closest('.swatch'); if (b) applyPalette(b.getAttribute('data-palette'), true); });
-pg.addEventListener('keydown', function (e) {
-  var step = { ArrowRight:1, ArrowDown:1, ArrowLeft:-1, ArrowUp:-1 }[e.key];
-  if (!step) return;
-  e.preventDefault();
-  var btns = Array.prototype.slice.call(pg.querySelectorAll('.swatch'));
-  var i = btns.findIndex(function (b) { return b.getAttribute('aria-checked') === 'true'; });
-  var n = btns[(i + step + btns.length) % btns.length];
-  applyPalette(n.getAttribute('data-palette'), true); n.focus();
+themeBtn.addEventListener('click', function () {
+  applyTheme(document.documentElement.getAttribute('data-palette') === 'dark' ? 'navy' : 'dark', true);
 });
-applyPalette(document.documentElement.getAttribute('data-palette'), false);
-// Follow the device setting until the user picks a theme.
+applyTheme(document.documentElement.getAttribute('data-palette'), false);
+// Follow the device setting until the person presses the switch.
 if (window.matchMedia) {
   var mq = matchMedia('(prefers-color-scheme: dark)');
   var follow = function () {
     var saved = null; try { saved = localStorage.getItem('vapt.palette'); } catch (e) { saved = null; }
-    if (!saved) applyPalette(mq.matches ? 'dark' : 'navy', false);
+    if (!saved) applyTheme(mq.matches ? 'dark' : 'navy', false);
   };
   if (mq.addEventListener) mq.addEventListener('change', follow); else if (mq.addListener) mq.addListener(follow);
 }
@@ -1093,7 +1126,7 @@ document.getElementById('quarterSel').addEventListener('change', function (e) {
   view.innerHTML = '<p class="load-state">Loading ' + esc(q) + '…</p>';
   load(q).then(function () { paintQuarters(); renderRoute(); }, function (err) { toast(err.message, true); });
 });
-document.getElementById('signOutBtn').addEventListener('click', function () {
+function signOut() {
   fetch('/api/method/logout', { method: 'POST', credentials: 'same-origin', headers: { 'X-Frappe-CSRF-Token': CSRF } })
     .catch(function () { /* leave anyway */ })
     .then(function () {
@@ -1101,7 +1134,9 @@ document.getElementById('signOutBtn').addEventListener('click', function () {
       var url = '/login?notice=signed-out';
       try { window.top.location.replace(url); } catch (e) { location.replace(url); }
     });
-});
+}
+document.getElementById('signOutBtn').addEventListener('click', signOut);
+document.getElementById('signOutBtnTop').addEventListener('click', signOut);
 
 /* ======================= Start ======================= */
 function start() {

@@ -124,3 +124,18 @@ class SeedFile(unittest.TestCase):
 
 if __name__ == "__main__":
 	unittest.main()
+
+
+class Justification(unittest.TestCase):
+	def test_needs_a_listed_category(self):
+		self.assertIsNotNone(rules.check_justification("", "A proper explanation here"))
+		self.assertIsNotNone(rules.check_justification("Made up", "A proper explanation here"))
+
+	def test_needs_a_real_explanation(self):
+		cat = rules.JUSTIFICATION_CATEGORIES[0]
+		self.assertIsNotNone(rules.check_justification(cat, "  too short "))
+		self.assertIsNotNone(rules.check_justification(cat, None))
+
+	def test_accepts_category_and_text(self):
+		for cat in rules.JUSTIFICATION_CATEGORIES:
+			self.assertIsNone(rules.check_justification(cat, "Vendor patch is not available until Q2."))

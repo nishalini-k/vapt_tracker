@@ -32,6 +32,27 @@ COORDINATOR_ONLY_STATUSES = ("Reconfirmation", "Reopened", "Closed")
 # The vendor's own view of a finding, kept separate from our workflow
 VENDOR_STATUSES = ("Vulnerable", "Accepted Risk", "Fixed", "Confirmed Fixed")
 
+# Why a team cannot close a finding (written justification)
+JUSTIFICATION_CATEGORIES = (
+	"Third-party or vendor dependency",
+	"Business or operational constraint",
+	"Compensating control in place",
+	"Not exploitable in our environment",
+	"Waiting for a scheduled release",
+	"Other",
+)
+JUSTIFICATION_MIN_CHARS = 15
+
+
+def check_justification(category, text):
+	"""Return a message describing what is wrong, or None when it is acceptable."""
+	if category not in JUSTIFICATION_CATEGORIES:
+		return "Choose a reason category."
+	if len((text or "").strip()) < JUSTIFICATION_MIN_CHARS:
+		return "Explain the reason in at least %d characters." % JUSTIFICATION_MIN_CHARS
+	return None
+
+
 # Environment rollout state
 ENV_STATES = ("Pending", "Fixed", "N/A")
 

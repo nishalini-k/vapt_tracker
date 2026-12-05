@@ -24,3 +24,7 @@ VAPT Finding (+ Instances, References, Evidence, Status Log)
 Whitelisted methods used by the tracker page are in `vapt_tracker/api.py`:
 `bootstrap`, `set_status`, `set_environment`, `change_owner`, `add_remark`, `add_finding`,
 `import_findings`, `explain_ownership`, `get_quarters`, `get_review_data`.
+
+## Justification for not closing (added)
+
+Vapt Finding has four extra fields in the Remediation tab: `justification_category`, `justification`, `justification_by`, `justification_on`. Writing, changing or removing a justification adds a row to the finding's Status Log ("Justification added", "Justification updated", "Justification removed"). Coordinators and the owning team's engineers can write one; the Manager role is read-only. It does not change the status or the closing rule.

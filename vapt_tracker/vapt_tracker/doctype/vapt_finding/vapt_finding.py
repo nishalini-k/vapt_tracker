@@ -7,6 +7,7 @@ from vapt_tracker.rules import (
 	COORDINATOR_ONLY_STATUSES,
 	STATUSES,
 	can_close,
+	check_justification,
 	compute_flags,
 	determine_responsible_team,
 	explain_ownership,
@@ -309,6 +310,29 @@ class VAPTFinding(Document):
 		self.log("Comment", remarks=remark)
 		self.save()
 		self.add_comment("Comment", remark)
+
+	def set_justification(self, category, text):
+		problem = check_justification(category, text)
+		if problem:
+			frappe.throw(_(problem))
+		text = text.strip()
+		event = "Justification updated" if self.justification else "Justification added"
+		self.justification_category = category
+		self.justification = text
+		self.justification_by = frappe.session.user
+		self.justification_on = now_datetime()
+		self.log(event, remarks=f"{category}: {text}")
+		self.save()
+
+	def clear_justification(self):
+		if not self.justification:
+			return
+		self.log("Justification removed", remarks=self.justification_category)
+		self.justification_category = None
+		self.justification = None
+		self.justification_by = None
+		self.justification_on = None
+		self.save()
 
 
 # ----------------------------------------------------------------------
