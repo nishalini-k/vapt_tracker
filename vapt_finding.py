@@ -1,0 +1,357 @@
+import frappe
+from frappe import _
+from frappe.model.document import Document
+from frappe.utils import add_days, cint, flt, getdate, now_datetime, nowdate
+
+from vapt_tracker.rules import (
+	COORDINATOR_ONLY_STATUSES,
+	STATUSES,
+	can_close,
+	check_justification,
+	compute_flags,
+	determine_responsible_team,
+	explain_ownership,
+	parse_cvss_vector,
+	severity_from_cvss,
+)
+from vapt_tracker.utils import (
+	get_application_ownership,
+	get_cloud_team,
+	get_escalation_days,
+	get_target_days,
+	get_team_members,
+	get_user_teams,
+	is_coordinator,
+	is_manager,
+	is_unrestricted,
+	require_coordinator,
+)
+
+
+class VAPTFinding(Document):
+	# ------------------------------------------------------------------
+	# Lifecycle
+	# ------------------------------------------------------------------
+	def validate(self):
+		self.load_context()
+		self.validate_cvss()
+		self.apply_ownership()
+		self.set_target_date()
+		self.validate_status_flow()
+		self.sync_environments()
+		self.stamp_evidence()
+		self.set_flags()
+		self.last_updated_by_user = frappe.utils.get_fullname(frappe.session.user)
+
+	def on_update(self):
+		self.sync_assessment_counts()
+
+	def after_delete(self):
+		self.sync_assessment_counts()
+
+	# ------------------------------------------------------------------
+	# Context copied from the assessment
+	# ------------------------------------------------------------------
+	def load_context(self):
+		row = frappe.db.get_value(
+			"VAPT Assessment",
+			self.assessment,
+			["application", "quarter_label", "financial_year"],
+			as_dict=True,
+		)
+		if not row:
+			frappe.throw(_("Assessment {0} was not found.").format(self.assessment))
+		self.application = row.application
+		self.assessment_quarter = row.quarter_label
+		self.financial_year = row.financial_year
+
+	def validate_cvss(self):
+		if self.cvss_vector and not parse_cvss_vector(self.cvss_vector):
+			frappe.msgprint(
+				_("The CVSS vector does not look like a CVSS:3.x string. It has been saved as typed."),
+				indicator="orange",
+				alert=True,
+			)
+		if self.cvss_score in (None, ""):
+			return
+		score = flt(self.cvss_score)
+		if not 0 <= score <= 10:
+			frappe.throw(_("CVSS score must be between 0 and 10."))
+		band = severity_from_cvss(score)
+		if band and band != self.severity:
+			frappe.msgprint(
+				_("A CVSS score of {0} is normally {1}, but severity is set to {2}.").format(
+					score, band, self.severity
+				),
+				indicator="orange",
+				alert=True,
+			)
+
+	# ------------------------------------------------------------------
+	# Ownership
+	# ------------------------------------------------------------------
+	def expected_team(self):
+		info = get_application_ownership(self.application)
+		return determine_responsible_team(self.finding_type, info.cloud_owns, info.team, get_cloud_team())
+
+	def ownership_reason(self):
+		info = get_application_ownership(self.application)
+		return explain_ownership(
+			self.finding_type, self.application, info.cloud_owns, info.team, get_cloud_team()
+		)
+
+	def log(self, event, from_value=None, to_value=None, remarks=None):
+		self.append(
+			"status_log",
+			{
+				"logged_on": now_datetime(),
+				"user": frappe.session.user,
+				"event": event,
+				"from_value": from_value,
+				"to_value": to_value,
+				"remarks": remarks,
+			},
+		)
+
+	def apply_ownership(self):
+		expected = self.expected_team()
+		before = self.get_doc_before_save()
+		is_new = before is None
+		context_changed = (not is_new) and (
+			before.application != self.application or before.finding_type != self.finding_type
+		)
+		self.auto_assigned_team = expected
+
+		if self.flags.get("owner_recomputed"):
+			pass  # recompute_owner() already set the team and wrote the log row
+		elif is_new:
+			wanted = self.responsible_team
+			if wanted and wanted != expected and (self.override_reason or "").strip():
+				require_coordinator()
+				self.log("Owner changed", expected, wanted, self.override_reason)
+			else:
+				self.responsible_team = expected
+				self.override_reason = None
+				self.log("Created", None, expected, self.ownership_reason())
+		elif context_changed or not self.responsible_team:
+			previous = before.responsible_team
+			self.responsible_team = expected
+			self.override_reason = None
+			self.log("Owner reassigned", previous, expected, _("Application or finding type changed."))
+		elif before.responsible_team != self.responsible_team:
+			if self.responsible_team == expected:
+				self.override_reason = None
+				self.log("Owner changed", before.responsible_team, expected, _("Back to the rule-based team."))
+			else:
+				require_coordinator()
+				if not (self.override_reason or "").strip():
+					frappe.throw(_("Enter a reason for changing the responsible team."))
+				self.log("Owner changed", before.responsible_team, self.responsible_team, self.override_reason)
+
+		self.owner_overridden = cint(self.responsible_team != expected)
+		if not self.owner_overridden:
+			self.override_reason = None
+
+		# an engineer from the old team should not stay assigned to the new team
+		if before and before.responsible_team != self.responsible_team and self.assigned_engineer:
+			if self.assigned_engineer not in get_team_members(self.responsible_team):
+				self.assigned_engineer = None
+
+	def recompute_owner(self):
+		"""Re-apply the rules after the application's ownership settings changed.
+
+		Returns True when the responsible team changed. Manual overrides are kept.
+		"""
+		expected = self.expected_team()
+		if self.owner_overridden or self.responsible_team == expected:
+			self.db_set(
+				{
+					"auto_assigned_team": expected,
+					"owner_overridden": cint(self.responsible_team != expected),
+				},
+				update_modified=False,
+			)
+			return False
+		previous = self.responsible_team
+		self.responsible_team = expected
+		self.log("Owner reassigned", previous, expected, _("Application ownership settings changed."))
+		self.flags.owner_recomputed = True
+		self.flags.ignore_permissions = True
+		self.save()
+		return True
+
+	# ------------------------------------------------------------------
+	# Dates, status, environments
+	# ------------------------------------------------------------------
+	def set_target_date(self):
+		if not self.date_identified:
+			self.date_identified = nowdate()
+		before = self.get_doc_before_save()
+		severity_changed = before is not None and before.severity != self.severity
+		target_untouched = before is not None and str(before.target_date) == str(self.target_date)
+		if not self.target_date or (severity_changed and target_untouched):
+			self.target_date = add_days(self.date_identified, get_target_days(self.severity))
+		if getdate(self.target_date) < getdate(self.date_identified):
+			frappe.throw(_("Target date cannot be before the date identified."))
+
+	@staticmethod
+	def _setting(field, default=1):
+		value = frappe.db.get_single_value("VAPT Settings", field)
+		return default if value in (None, "") else cint(value)
+
+	def validate_status_flow(self):
+		before = self.get_doc_before_save()
+		old = before.status if before else None
+		new = self.status
+		if new not in STATUSES:
+			frappe.throw(_("Unknown status {0}.").format(new))
+
+		skip = frappe.flags.in_import or frappe.flags.in_install or frappe.flags.in_patch
+		if not skip and old != new:
+			if is_manager() and not is_coordinator():
+				frappe.throw(_("A VAPT Manager has read-only access."), frappe.PermissionError)
+			if new in COORDINATOR_ONLY_STATUSES and not is_coordinator():
+				frappe.throw(
+					_("Only a VAPT Coordinator can set a finding to {0}. Set it to Addressed and the coordinator will take it forward.").format(_(new))
+				)
+			if old == "Closed" and not is_coordinator():
+				frappe.throw(_("Only a VAPT Coordinator can reopen a closed finding."))
+			if new == "Moved to revalidation" and self._setting("require_evidence_for_revalidation") and not self.evidence:
+				frappe.throw(_("Upload evidence of the fix before moving to revalidation."))
+			if new == "Closed" and self._setting("require_prod_fixed_to_close") and not can_close(self.prod_state):
+				frappe.throw(_("Set Prod to Fixed or N/A before closing."))
+			if self._setting("comment_required_on_status_change", 0) and not (self.flags.get("status_remark") or "").strip():
+				frappe.throw(_("Add a remark explaining this status change."))
+			self.log("Status changed", old, new, self.flags.get("status_remark"))
+
+		if new == "Reopened" and old != "Reopened":
+			# a reopened finding has to go through both environments again
+			self.uat_state, self.uat_fixed_on = "Pending", None
+			self.prod_state, self.prod_fixed_on = "Pending", None
+
+		if new == "Closed":
+			self.closure_date = self.closure_date or nowdate()
+		else:
+			self.closure_date = None
+
+	def sync_environments(self):
+		"""Keep the fixed dates consistent with the states, and log changes."""
+		before = self.get_doc_before_save()
+		for env in ("uat", "prod"):
+			state_field, date_field = f"{env}_state", f"{env}_fixed_on"
+			state = self.get(state_field)
+			if state == "Fixed" and not self.get(date_field):
+				self.set(date_field, nowdate())
+			elif state != "Fixed":
+				self.set(date_field, None)
+			if before and before.get(state_field) != state:
+				self.log(
+					"UAT updated" if env == "uat" else "Prod updated",
+					before.get(state_field),
+					state,
+					self.get(date_field),
+				)
+		if before and before.vendor_status != self.vendor_status:
+			self.log("Vendor status changed", before.vendor_status, self.vendor_status)
+
+	def stamp_evidence(self):
+		for row in self.evidence or []:
+			if not row.uploaded_by:
+				row.uploaded_by = frappe.session.user
+			if not row.uploaded_on:
+				row.uploaded_on = now_datetime()
+
+	def set_flags(self):
+		self.update(
+			compute_flags(
+				self.status,
+				self.severity,
+				getdate(self.target_date),
+				getdate(nowdate()),
+				get_escalation_days(),
+			)
+		)
+
+	def sync_assessment_counts(self):
+		from vapt_tracker.vapt_tracker.doctype.vapt_assessment.vapt_assessment import (
+			update_assessment_counts,
+		)
+
+		update_assessment_counts(self.assessment)
+		before = self.get_doc_before_save()
+		if before and before.assessment != self.assessment:
+			update_assessment_counts(before.assessment)
+
+	# ------------------------------------------------------------------
+	# Actions called from vapt_tracker.api
+	# ------------------------------------------------------------------
+	def change_status(self, status, remark=None):
+		self.flags.status_remark = remark
+		self.status = status
+		self.save()
+		return self.status
+
+	def set_environment(self, env, state, fixed_on=None):
+		if env not in ("uat", "prod"):
+			frappe.throw(_("Environment must be uat or prod."))
+		if state not in ("Pending", "Fixed", "N/A"):
+			frappe.throw(_("State must be Pending, Fixed or N/A."))
+		if self.status == "Closed":
+			frappe.throw(_("Reopen the finding before changing its environments."))
+		self.set(f"{env}_state", state)
+		if state == "Fixed" and fixed_on:
+			self.set(f"{env}_fixed_on", fixed_on)
+		self.save()
+		return {"uat_state": self.uat_state, "prod_state": self.prod_state}
+
+	def add_remark(self, remark):
+		if not (remark or "").strip():
+			frappe.throw(_("Write a remark first."))
+		self.log("Comment", remarks=remark)
+		self.save()
+		self.add_comment("Comment", remark)
+
+	def set_justification(self, category, text):
+		problem = check_justification(category, text)
+		if problem:
+			frappe.throw(_(problem))
+		text = text.strip()
+		event = "Justification updated" if self.justification else "Justification added"
+		self.justification_category = category
+		self.justification = text
+		self.justification_by = frappe.session.user
+		self.justification_on = now_datetime()
+		self.log(event, remarks=f"{category}: {text}")
+		self.save()
+
+	def clear_justification(self):
+		if not self.justification:
+			return
+		self.log("Justification removed", remarks=self.justification_category)
+		self.justification_category = None
+		self.justification = None
+		self.justification_by = None
+		self.justification_on = None
+		self.save()
+
+
+# ----------------------------------------------------------------------
+# Row-level security: engineers only see their own team's findings
+# ----------------------------------------------------------------------
+def get_permission_query_conditions(user=None):
+	user = user or frappe.session.user
+	if is_unrestricted(user):
+		return ""
+	teams = get_user_teams(user)
+	if not teams:
+		return "1 = 0"
+	escaped = ", ".join(frappe.db.escape(t) for t in teams)
+	return f"`tabVAPT Finding`.`responsible_team` in ({escaped})"
+
+
+def has_permission(doc, ptype=None, user=None, debug=False):
+	"""Return None to defer to role permissions, or False to deny."""
+	user = user or frappe.session.user
+	if is_unrestricted(user) or not doc.responsible_team:
+		return None
+	return None if doc.responsible_team in get_user_teams(user) else False

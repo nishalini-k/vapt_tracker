@@ -114,7 +114,6 @@ textarea.input{min-height:72px;resize:vertical}
 .nav a svg{width:18px;height:18px;flex:none;opacity:.85}
 .nav a:hover{background:var(--side-hover)}
 .nav a[aria-current="page"]{background:var(--side-active);color:var(--side-active-text);font-weight:600}
-.nav a[aria-current="page"]::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:4px;border-radius:0 4px 4px 0;background:var(--side-accent)}
 .sidebar :focus-visible{outline-color:var(--side-accent)}
 .side-user{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding:10px;border:1px solid var(--side-line);border-radius:10px}
 .side-user .who{display:flex;gap:10px;align-items:center;min-width:0}
@@ -278,7 +277,7 @@ tr.cloud-row > *{background:var(--blue-soft)}
 /* Dialogs */
 dialog{
   border:1px solid var(--line);border-radius:14px;padding:0;background:var(--surface);color:var(--text);
-  width:min(980px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 24px 60px rgba(var(--shadow-rgb),.3);
+  width:min(980px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 6px 20px rgba(var(--shadow-rgb),.2);
 }
 dialog.narrow{width:min(540px,calc(100vw - 24px))}
 dialog::backdrop{background:rgba(8,16,32,.5)}
@@ -303,7 +302,7 @@ h3.sec{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--
 .panel .field:last-child{margin-bottom:0}
 .env-grid{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);gap:8px 10px;align-items:center}
 .env-grid .env-name{font-weight:600;font-size:13px}
-.why{padding:12px 14px;border-radius:8px;background:var(--blue-soft);border-left:4px solid var(--blue)}
+.why{padding:12px 14px;border-radius:8px;background:var(--blue-soft);border:1px solid var(--line)}
 .history{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}
 .history li{position:relative;padding:0 0 12px 12px}
 .history li::before{content:"";position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--surface);border:2px solid var(--navy2)}
@@ -321,9 +320,9 @@ fieldset.field legend{padding:0;margin-bottom:6px}
 .toasts{position:fixed;z-index:200;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;max-width:min(400px,calc(100vw - 32px));pointer-events:none}
 .toast{
   pointer-events:auto;padding:11px 14px;border-radius:10px;background:var(--text);color:var(--surface);
-  box-shadow:0 10px 30px rgba(var(--shadow-rgb),.3);font-size:13.5px;border-left:4px solid var(--green);animation:toastIn .2s ease-out;
+  box-shadow:0 2px 8px rgba(var(--shadow-rgb),.18);font-size:13.5px;animation:toastIn .2s ease-out;
 }
-.toast.error{border-left-color:var(--red)}
+.toast.error{background:var(--red);color:#fff}
 .toast strong{font-weight:600;margin-right:6px}
 @keyframes toastIn{from{transform:translateY(8px);opacity:0}}
 
@@ -341,9 +340,10 @@ fieldset.field legend{padding:0;margin-bottom:6px}
   .brand-text{display:none}
   .side-user{display:none}
   .signout-btn{display:inline-flex;align-items:center;gap:6px}
+  .sidebar > nav{flex:1;min-width:0}
   .nav{flex-direction:row;flex:1;min-width:0;overflow-x:auto;gap:4px;scrollbar-width:none}
   .nav a{white-space:nowrap;padding:8px 10px}
-  .nav a[aria-current="page"]::before{left:10px;right:10px;top:auto;bottom:0;width:auto;height:3px;border-radius:3px 3px 0 0}
+  .nav a[aria-current="page"]::before{content:"";position:absolute;background:var(--side-accent);left:10px;right:10px;top:auto;bottom:0;width:auto;height:3px;border-radius:3px 3px 0 0}
   .topbar{padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
   .content{padding:18px max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
   .filters .field{max-width:none}
@@ -363,6 +363,66 @@ fieldset.field legend{padding:0;margin-bottom:6px}
   .nav a{padding:8px 7px}
 }
 @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+
+/* Summary page */
+:root{--sv-high:#C0332B;--sv-medium:#D9971A;--sv-low:#5E8F73;--sv-info:#6F8FB8}
+html[data-palette="dark"]{--sv-high:#E2685F;--sv-medium:#E6A93A;--sv-low:#7FB394;--sv-info:#8BA9D1}
+.kl-row.four{grid-template-columns:repeat(4,minmax(150px,1fr));min-width:640px}
+.sum-sec{margin:0 0 18px}
+.sum-sec > h2,.sum-head h2{font-size:15px;margin:0 0 4px}
+.sum-sub{font-size:12.5px;color:var(--muted);margin:0 0 12px}
+.sum-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:18px}
+.sum-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px 14px}
+.sum-card h2{font-size:15px;margin:0}
+.sum-card .sum-sub{margin-bottom:14px}
+.hbars{display:flex;flex-direction:column;gap:6px}
+.hbar{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:10px;width:100%;padding:5px 6px;margin:0 -6px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.hbar:hover{background:var(--surface-2)}
+.hbar-name{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:500}
+.hbar-track{display:flex;align-items:center;gap:8px;min-width:0}
+.hbar-fill{display:block;height:18px;min-width:2px;border-radius:2px;background:var(--c)}
+.hbar-val{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.hbar-zero .hbar-fill{height:2px;opacity:.6}
+.sev-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.sv-high{--c:var(--sv-high)} .sv-medium{--c:var(--sv-medium)} .sv-low{--c:var(--sv-low)} .sv-info{--c:var(--sv-info)}
+.sum-tables{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-bottom:18px}
+.tbl-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 0 0;overflow:hidden}
+.tbl-card .sum-head{padding:0 18px 10px}
+.tbl-wrap{max-height:440px;overflow:auto;border-top:1px solid var(--line);-webkit-overflow-scrolling:touch}
+.tbl-wrap:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.sum-table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+.sum-table th,.sum-table td{padding:9px 14px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle;background:var(--surface)}
+.sum-table th:first-child,.sum-table td:first-child{text-align:left}
+.sum-table thead th{position:sticky;top:0;z-index:2;background:var(--surface-2);font-size:12px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;white-space:nowrap;padding:0}
+.th-btn{display:flex;align-items:center;justify-content:flex-end;gap:6px;width:100%;padding:9px 14px;border:0;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.sum-table th:first-child .th-btn{justify-content:flex-start}
+.th-btn:hover{color:var(--text)}
+.th-btn .arr{font-size:10px;opacity:.35}
+th[aria-sort="ascending"] .arr,th[aria-sort="descending"] .arr{opacity:1;color:var(--text)}
+.sum-table tbody tr:hover td{background:var(--surface-2)}
+.sum-table .dash{color:var(--muted)}
+.sum-table tfoot td{font-weight:700;border-top:2px solid var(--text);border-bottom:0;position:sticky;bottom:0;background:var(--surface)}
+.sum-table .grp td{font-weight:600;background:var(--surface-2)}
+.sum-table .sub td:first-child{padding-left:42px}
+.grp-btn{display:inline-flex;align-items:center;gap:8px;border:0;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer;padding:0}
+.grp-btn svg{width:14px;height:14px;flex:none;transition:transform .12s}
+.grp-btn[aria-expanded="false"] svg{transform:rotate(-90deg)}
+.det-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 16px;padding:0 18px 14px}
+.det-filters .field{margin:0}
+.det-filters .input{width:100%;min-width:0;text-overflow:ellipsis}
+.det-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 18px;border-top:1px solid var(--line)}
+.det-count{font-weight:600;margin-right:auto}
+.det-table td{text-align:left}
+.det-table .num,.det-table th.num{text-align:right}
+.det-table .th-static{padding:9px 14px;text-align:left}
+.det-table .th-static.num{text-align:right}
+.det-table th,.det-table td{padding:9px 10px;white-space:nowrap}
+.det-table th:first-child,.det-table td:first-child{padding-left:18px}
+.det-table .title-cell{min-width:170px;white-space:normal}
+.pager{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 18px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.pager .grow{margin-right:auto}
+@media (max-width:1100px){.sum-grid3{grid-template-columns:1fr}.det-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.det-filters{grid-template-columns:1fr}}
 
 /* Justification for findings a team cannot close */
 .just-quote{margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -395,6 +455,7 @@ fieldset.field legend{padding:0;margin-bottom:6px}
     <nav aria-label="Main">
       <ul class="nav">
         <li><a href="#dashboard" data-route="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7.5" height="9" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="5" rx="1.5"/><rect x="13.5" y="11" width="7.5" height="10" rx="1.5"/><rect x="3" y="15" width="7.5" height="6" rx="1.5"/></svg>Dashboard</a></li>
+        <li><a href="#summary" data-route="summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Summary</a></li>
         <li><a href="#applications" data-route="applications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg>Applications</a></li>
         <li><a href="#findings" data-route="findings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>Findings</a></li>
         <li><a href="#teams" data-route="teams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17 14.6c2.5.2 4.1 1.8 4.5 4.4"/></svg>Team workload</a></li>
@@ -421,6 +482,7 @@ fieldset.field legend{padding:0;margin-bottom:6px}
 <dialog id="detailDlg" aria-labelledby="dlgTitle"></dialog>
 <dialog id="addDlg" class="narrow" aria-labelledby="addTitle"></dialog>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<script src="/assets/vapt_tracker/js/vaptData.js"></script>
 <script>window.VAPT_BOOT = { csrf_token: {{ csrf_token | tojson }} };</script>
 <script>
 (function () {
@@ -980,8 +1042,233 @@ function updatePreview() {
 }
 
 /* ======================= Routing & refresh ======================= */
-var ROUTES = { dashboard: renderDashboard, applications: renderApplications, findings: renderFindings, teams: renderTeams };
-var TITLES = { dashboard:'Dashboard', applications:'Applications', findings:'Findings', teams:'Team workload' };
+/* ======================= Summary page (numbers come from vaptData.js) ======================= */
+var SEV_CLASS = { High:'sv-high', Medium:'sv-medium', Low:'sv-low', Info:'sv-info' };
+var DASH_EN = '<span class="dash" aria-label="none">–</span>';
+var PAGE_SIZE = 25;
+var CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+function sumDefaults() { return { application:'All', type:'All', title:'All', severity:'All', status:'All', reported:'All', aging:'>180D' }; }
+state.sum = { det: sumDefaults(), page: 1, rev: { key:'total', dir:-1 }, age: { key:'application', dir:1 }, closed: {}, data: null };
+
+function sumFindings() {
+  var d = state.dash;
+  return state.findings.filter(function (f) { return (!d.app || f.app === d.app) && (!d.team || f.team === d.team) && (!d.sev || f.sev === d.sev); });
+}
+function sumBuild() {
+  if (!window.VaptData) return null;
+  state.sum.data = VaptData.build(sumFindings(), {
+    asOf: AS_OF,
+    applicationName: function (f) { return appById(f.app).name; },
+    typeOf: function (f) { return f.type === 'Server' ? 'Server' : (appById(f.app).appType || 'Web Application'); }
+  });
+  return state.sum.data;
+}
+function sumNum(n) { return n ? String(n) : DASH_EN; }
+function sumSum(o) { return VaptData.CHART_ORDER.reduce(function (s, k) { return s + (o[k] || 0); }, 0); }
+
+function renderSummary() {
+  var d = state.dash;
+  view.innerHTML =
+    '<div class="view-head"><div><h1 id="viewTitle" tabindex="-1">Summary</h1><p class="sub">' + esc(QUARTER) + ' · as of ' + fmt(AS_OF) + '</p></div></div>' +
+    '<form class="card filters" aria-label="Summary filters" onsubmit="return false">' +
+      '<div class="field"><label for="sfApp">Application</label><select class="input" id="sfApp">' + opt('', 'All applications', !d.app) + APPS.map(function (a) { return opt(a.id, a.name, d.app === a.id); }).join('') + '</select></div>' +
+      '<div class="field"><label for="sfTeam">Responsible team</label><select class="input" id="sfTeam">' + opt('', 'All teams', !d.team) + TEAMS.map(function (t) { return opt(t, t, d.team === t); }).join('') + '</select></div>' +
+      '<div class="field"><label for="sfSev">Severity</label><select class="input" id="sfSev">' + opt('', 'All severities', !d.sev) + SEVS.map(function (s) { return opt(s, s, d.sev === s); }).join('') + '</select></div>' +
+    '</form><div id="sumBody"></div>';
+  renderSumBody();
+}
+
+function sumKpis(D) {
+  var aged = sumSum(D.agedBySeverity), hi = D.openBySeverity.High, open = D.openVulnerabilities, total = D.totalVulnerabilities;
+  var apps = {}; D.details.forEach(function (r) { apps[r.application] = 1; });
+  var nApps = Object.keys(apps).length;
+  function cell(tone, label, val, note) { return '<li class="kl-cell ' + tone + '"><div class="kl-label">' + esc(label) + '</div><div class="kl-val">' + val + '</div><div class="kl-note">' + esc(note) + '</div></li>'; }
+  return '<section class="kl" aria-label="Summary figures"><ul class="kl-row four">' +
+    cell('', 'Total vulnerabilities', total, total ? plural(total, 'finding') + ' across ' + plural(nApps, 'application') : 'No findings in this selection') +
+    cell(open ? 'amber' : '', 'Open', open, !total ? 'Nothing to show' : !open ? 'Everything is closed' : open === total ? 'None has been closed yet' : open + ' of ' + total + ' still open') +
+    cell(aged ? 'amber' : '', 'Aged 90+ days', aged, !aged ? 'No open finding is older than 90 days' : aged + (aged === 1 ? ' open finding is' : ' open findings are') + ' older than 90 days') +
+    cell(hi ? 'red' : '', 'High severity open', hi, !hi ? 'No high-severity finding is open' : hi + ' high-severity ' + (hi === 1 ? 'finding' : 'findings') + ' still open') +
+  '</ul></section>';
+}
+function sumChart(id, title, sub, counts) {
+  var max = Math.max.apply(null, [1].concat(VaptData.CHART_ORDER.map(function (k) { return counts[k]; })));
+  var label = VaptData.CHART_ORDER.map(function (k) { return k + ' ' + counts[k]; }).join(', ');
+  return '<section class="sum-card" aria-labelledby="' + id + '"><h2 id="' + id + '">' + esc(title) + '</h2><p class="sum-sub">' + esc(sub) + '</p>' +
+    '<div class="hbars" role="group" aria-label="' + esc(title + ': ' + label) + '">' +
+    VaptData.CHART_ORDER.map(function (k) {
+      var n = counts[k];
+      return '<button type="button" class="hbar ' + SEV_CLASS[k] + (n ? '' : ' hbar-zero') + '" data-chart="' + id + '" data-sev="' + k + '" aria-label="' + esc(k + ': ' + n + '. Show these findings in the details table.') + '">' +
+        '<span class="hbar-name"><i class="sev-dot" aria-hidden="true"></i>' + k + '</span>' +
+        '<span class="hbar-track"><span class="hbar-fill" style="width:calc(' + (n / max * 100).toFixed(1) + '% - 40px)"></span><span class="hbar-val">' + n + '</span></span></button>';
+    }).join('') + '</div></section>';
+}
+function sortArrow(t, key) { return t.key === key ? (t.dir > 0 ? '▲' : '▼') : '▲'; }
+function sortAttr(t, key) { return t.key === key ? (t.dir > 0 ? 'ascending' : 'descending') : 'none'; }
+function thBtn(tbl, key, text, t) {
+  return '<th scope="col" aria-sort="' + sortAttr(t, key) + '"><button type="button" class="th-btn" data-sort="' + tbl + '" data-key="' + key + '">' + esc(text) + '<span class="arr" aria-hidden="true">' + sortArrow(t, key) + '</span></button></th>';
+}
+function cmp(a, b, dir) { return (a < b ? -1 : a > b ? 1 : 0) * dir; }
+
+function sumRevTable(D) {
+  var t = state.sum.rev, rows = D.revalidationByApp.rows.slice(), tot = D.revalidationByApp.totals, ord = VaptData.TABLE_ORDER;
+  rows.sort(function (a, b) {
+    if (t.key === 'application') return cmp(a.application.toLowerCase(), b.application.toLowerCase(), t.dir);
+    var av = t.key === 'total' ? a.total : a.counts[t.key], bv = t.key === 'total' ? b.total : b.counts[t.key];
+    return cmp(av, bv, t.dir) || cmp(a.application.toLowerCase(), b.application.toLowerCase(), 1);
+  });
+  var head = thBtn('rev', 'application', 'Application Name', t) + ord.map(function (s) { return thBtn('rev', s, s, t); }).join('') + thBtn('rev', 'total', 'Total', t);
+  var body = rows.length ? rows.map(function (r) {
+    return '<tr><td>' + esc(r.application) + '</td>' + ord.map(function (s) { return '<td>' + sumNum(r.counts[s]) + '</td>'; }).join('') + '<td><strong>' + r.total + '</strong></td></tr>';
+  }).join('') : '<tr><td colspan="6" class="empty">No open findings in this selection.</td></tr>';
+  var foot = '<tr><td>Total</td>' + ord.map(function (s) { return '<td>' + tot.counts[s] + '</td>'; }).join('') + '<td>' + tot.total + '</td></tr>';
+  return '<section class="tbl-card" aria-labelledby="hRev"><div class="sum-head"><h2 id="hRev">Open Vulnerability Revalidation Summary</h2><p class="sum-sub" style="margin:0">Open findings per application and severity. Click a heading to sort.</p></div>' +
+    '<div class="tbl-wrap" tabindex="0" role="region" aria-labelledby="hRev"><table class="sum-table"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div></section>';
+}
+function sumAgeTable(D) {
+  var t = state.sum.age, G = D.ageingBySeverityAndApp, bk = VaptData.BUCKETS;
+  var head = thBtn('age', 'application', 'Severity / Application', t) + bk.map(function (b) { return thBtn('age', b, b, t); }).join('');
+  var body = '';
+  G.groups.forEach(function (g) {
+    if (!g.total) return;
+    var open = !state.sum.closed[g.severity];
+    body += '<tr class="grp"><td><button type="button" class="grp-btn" data-toggle="' + g.severity + '" aria-expanded="' + open + '" aria-controls="ag-' + g.severity + '">' + CHEVRON +
+      '<i class="sev-dot ' + SEV_CLASS[g.severity] + '" aria-hidden="true"></i>' + g.severity + '</button></td>' + bk.map(function (b) { return '<td>' + sumNum(g.buckets[b]) + '</td>'; }).join('') + '</tr>';
+    var apps = g.apps.slice().sort(function (a, b) {
+      if (t.key === 'application') return cmp(a.application.toLowerCase(), b.application.toLowerCase(), t.dir);
+      return cmp(a.buckets[t.key], b.buckets[t.key], t.dir) || cmp(a.application.toLowerCase(), b.application.toLowerCase(), 1);
+    });
+    apps.forEach(function (a) {
+      body += '<tr class="sub" id="ag-' + g.severity + '"' + (open ? '' : ' hidden') + ' data-grp="' + g.severity + '"><td>' + esc(a.application) + '</td>' + bk.map(function (b) { return '<td>' + sumNum(a.buckets[b]) + '</td>'; }).join('') + '</tr>';
+    });
+  });
+  if (!body) body = '<tr><td colspan="5" class="empty">No open findings older than 30 days in this selection.</td></tr>';
+  var foot = '<tr><td>Total</td>' + bk.map(function (b) { return '<td>' + G.totals.buckets[b] + '</td>'; }).join('') + '</tr>';
+  return '<section class="tbl-card" aria-labelledby="hAge"><div class="sum-head"><h2 id="hAge">Application Vulnerability Ageing Summary</h2><p class="sum-sub" style="margin:0">Open findings by severity, then application, by age.' +
+    (G.underThirtyOne ? ' ' + plural(G.underThirtyOne, 'open finding') + ' reported in the last 30 days ' + (G.underThirtyOne === 1 ? 'is' : 'are') + ' not counted here.' : '') + '</p></div>' +
+    '<div class="tbl-wrap" tabindex="0" role="region" aria-labelledby="hAge"><table class="sum-table"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div></section>';
+}
+
+function detOptions(D) {
+  function uniq(key) { var m = {}; D.details.forEach(function (r) { if (r[key]) m[r[key]] = 1; }); return Object.keys(m).sort(); }
+  var months = {}; D.details.forEach(function (r) { if (r.reported) months[VaptData.monthKey(r.reported)] = 1; });
+  return { apps: uniq('application'), types: uniq('type'), titles: uniq('title'), months: Object.keys(months).sort().reverse() };
+}
+function sel(id, label, all, items, cur) {
+  return '<div class="field"><label for="' + id + '">' + esc(label) + '</label><select class="input" id="' + id + '">' + opt('All', all, cur === 'All') +
+    items.map(function (i) { return opt(i[0], i[1], cur === i[0]); }).join('') + '</select></div>';
+}
+function sumDetails(D) {
+  var f = state.sum.det, o = detOptions(D);
+  var rows = VaptData.filterDetails(D.details, f).sort(function (a, b) { return (b.open - a.open) || (b.age - a.age) || cmp(a.id, b.id, 1); });
+  var pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  if (state.sum.page > pages) state.sum.page = pages;
+  var from = (state.sum.page - 1) * PAGE_SIZE, slice = rows.slice(from, from + PAGE_SIZE);
+  function pair(a) { return a.map(function (x) { return [x, x]; }); }
+  var filters = '<form class="det-filters" aria-label="Vulnerability details filters" onsubmit="return false">' +
+    sel('dtApp', 'Application Name', 'All', pair(o.apps), f.application) +
+    sel('dtType', 'Type', 'All', pair(o.types), f.type) +
+    sel('dtTitle', 'Vulnerability Name', 'All', pair(o.titles), f.title) +
+    sel('dtSev', 'Severity', 'All', pair(VaptData.TABLE_ORDER), f.severity) +
+    sel('dtStatus', 'Revalidation Status', 'All', [['Not closed', 'Not closed (all open)']].concat(pair(STATUSES)), f.status) +
+    sel('dtRep', 'Reported Date', 'All', o.months.map(function (m) { return [m, VaptData.monthLabel(m)]; }), f.reported) +
+    sel('dtAge', 'Aging', 'All', [['>180D', '>180D'], ['91-180D', '91-180D'], ['61-90D', '61-90D'], ['31-60D', '31-60D'], ['0-30D', '0-30D'], ['90+', '90+ days (all aged)'], ['Closed', 'Closed']], f.aging) +
+  '</form>';
+  var table = '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Vulnerability details table"><table class="sum-table det-table"><thead><tr>' +
+    ['Application Name', 'Environment', 'Type', 'Vulnerability Name', 'Severity', 'Reported Date', 'Age (days)', 'Aging bucket', 'Status'].map(function (h) {
+      return '<th scope="col" style="padding:0"><span class="th-static' + (h === 'Age (days)' ? ' num' : '') + '" style="display:block">' + h + '</span></th>'; }).join('') + '</tr></thead><tbody>' +
+    (slice.length ? slice.map(function (r) {
+      return '<tr class="clickable" tabindex="0" data-open="' + esc(r.id) + '" aria-label="' + esc(r.id + ', ' + r.title + ', ' + r.status) + '">' +
+        '<td>' + esc(r.application) + '</td><td>' + (r.environment ? esc(r.environment) : DASH_EN) + '</td><td>' + esc(r.type) + '</td><td class="title-cell">' + esc(r.title) + '</td>' +
+        '<td class="nowrap"><span class="hbar-name ' + SEV_CLASS[r.severity] + '"><i class="sev-dot" aria-hidden="true"></i>' + r.severity + '</span></td>' +
+        '<td class="nowrap">' + fmt(r.reported) + '</td><td class="num">' + r.age + '</td><td>' + esc(r.bucket) + '</td><td class="nowrap">' + esc(r.status) + '</td></tr>';
+    }).join('') : '<tr><td colspan="9" class="empty">No findings match these filters. Choose All, or press Clear filters.</td></tr>') + '</tbody></table></div>';
+  var pager = '<div class="pager"><span class="grow">' + (rows.length ? 'Showing ' + (from + 1) + '–' + (from + slice.length) + ' of ' + rows.length : '') + '</span>' +
+    '<button type="button" class="btn btn-ghost btn-sm" data-page="-1"' + (state.sum.page <= 1 ? ' disabled' : '') + '>Previous</button>' +
+    '<span>Page ' + state.sum.page + ' of ' + pages + '</span>' +
+    '<button type="button" class="btn btn-ghost btn-sm" data-page="1"' + (state.sum.page >= pages ? ' disabled' : '') + '>Next</button></div>';
+  return '<section class="tbl-card" id="detCard" aria-labelledby="hDet"><div class="sum-head"><h2 id="hDet" tabindex="-1">Vulnerability Details</h2></div>' + filters +
+    '<div class="det-bar"><span class="det-count" id="detCount" aria-live="polite">' + plural(rows.length, 'finding') + '</span>' +
+    '<button type="button" class="btn btn-ghost btn-sm" id="detClear">Clear filters</button>' +
+    '<button type="button" class="btn btn-ghost btn-sm" id="detExport"' + (rows.length ? '' : ' disabled') + '>Export CSV</button></div>' + table + pager + '</section>';
+}
+
+function renderSumBody() {
+  var host = document.getElementById('sumBody'); if (!host) return;
+  var D = sumBuild();
+  if (!D) { host.innerHTML = '<p class="empty">The summary script (vaptData.js) did not load. Hard-refresh the page; if this stays, run bench build and restart.</p>'; return; }
+  host.innerHTML = sumKpis(D) +
+    '<div class="sum-grid3">' +
+      sumChart('cAll', 'Vulnerability Summary', 'All findings by severity', D.bySeverity) +
+      sumChart('cOpen', 'Open Vulnerability Summary', 'Findings not yet closed', D.openBySeverity) +
+      sumChart('cAged', 'Aged Vulnerabilities', 'Open and older than 90 days', D.agedBySeverity) +
+    '</div><p class="hint" style="margin:-8px 0 18px">Critical findings are counted with High. Click a bar to list those findings in the details table below.</p>' +
+    '<div class="sum-tables">' + sumRevTable(D) + sumAgeTable(D) + '</div>' + sumDetails(D);
+}
+function refreshDetails() {
+  var D = state.sum.data; if (!D) return;
+  var old = document.getElementById('detCard'); if (!old) return;
+  var act = document.activeElement && document.activeElement.id;
+  var tmp = document.createElement('div'); tmp.innerHTML = sumDetails(D);
+  old.parentNode.replaceChild(tmp.firstChild, old);
+  if (act) { var el = document.getElementById(act); if (el && !el.disabled) el.focus(); }
+}
+
+var DET_IDS = { dtApp:'application', dtType:'type', dtTitle:'title', dtSev:'severity', dtStatus:'status', dtRep:'reported', dtAge:'aging' };
+view.addEventListener('change', function (e) {
+  var id = e.target.id;
+  if (id === 'sfApp' || id === 'sfTeam' || id === 'sfSev') {
+    var d = state.dash, v = e.target.value;
+    if (id === 'sfApp') d.app = v; else if (id === 'sfTeam') d.team = v; else d.sev = v;
+    state.sum.page = 1; renderSumBody(); return;
+  }
+  if (DET_IDS[id]) { state.sum.det[DET_IDS[id]] = e.target.value; state.sum.page = 1; refreshDetails(); }
+});
+view.addEventListener('click', function (e) {
+  var bar = e.target.closest('.hbar');
+  if (bar) {
+    var det = state.sum.det, chart = bar.getAttribute('data-chart');
+    det.severity = bar.getAttribute('data-sev');
+    det.status = chart === 'cOpen' ? 'Not closed' : 'All';
+    det.aging = chart === 'cAged' ? '90+' : 'All';
+    state.sum.page = 1; refreshDetails();
+    var h = document.getElementById('hDet'); if (h) { h.scrollIntoView({ block:'start' }); h.focus({ preventScroll:true }); }
+    return;
+  }
+  var sb = e.target.closest('[data-sort]');
+  if (sb) {
+    var t = state.sum[sb.getAttribute('data-sort')], k = sb.getAttribute('data-key');
+    if (t.key === k) t.dir = -t.dir; else { t.key = k; t.dir = k === 'application' ? 1 : -1; }
+    var keep = sb.getAttribute('data-sort') + '|' + k;
+    renderSumBody();
+    var again = view.querySelector('[data-sort="' + keep.split('|')[0] + '"][data-key="' + keep.split('|')[1] + '"]'); if (again) again.focus();
+    return;
+  }
+  var tg = e.target.closest('[data-toggle]');
+  if (tg) {
+    var g = tg.getAttribute('data-toggle'); state.sum.closed[g] = !state.sum.closed[g];
+    var open = !state.sum.closed[g];
+    tg.setAttribute('aria-expanded', open ? 'true' : 'false');
+    view.querySelectorAll('tr[data-grp="' + g + '"]').forEach(function (r) { r.hidden = !open; });
+    return;
+  }
+  var pg = e.target.closest('[data-page]');
+  if (pg) { state.sum.page += +pg.getAttribute('data-page'); refreshDetails(); return; }
+  if (e.target.closest('#detClear')) {
+    state.sum.det = { application:'All', type:'All', title:'All', severity:'All', status:'All', reported:'All', aging:'All' };
+    state.sum.page = 1; refreshDetails(); var c = document.getElementById('dtApp'); if (c) c.focus(); return;
+  }
+  if (e.target.closest('#detExport')) {
+    var rows = VaptData.filterDetails(state.sum.data.details, state.sum.det);
+    var blob = new Blob(['﻿' + VaptData.toCsv(rows)], { type:'text/csv;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'vapt-findings-' + AS_OF + '.csv'; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    toast('Exported ' + plural(rows.length, 'finding') + '.');
+  }
+});
+
+var ROUTES = { dashboard: renderDashboard, summary: renderSummary, applications: renderApplications, findings: renderFindings, teams: renderTeams };
+var TITLES = { dashboard:'Dashboard', summary:'Summary', applications:'Applications', findings:'Findings', teams:'Team workload' };
 function renderRoute() {
   ROUTES[state.route]();
   document.querySelectorAll('.nav a').forEach(function (a) {
@@ -1003,6 +1290,7 @@ function refresh() {
   var act = document.activeElement, actId = act && act.id;
   if (state.route === 'findings' && document.getElementById('ffBody')) renderFindingsBody();
   else if (state.route === 'dashboard' && document.getElementById('dashBody')) renderDashBody();
+  else if (state.route === 'summary' && document.getElementById('sumBody')) renderSumBody();
   else renderRoute();
   if (detailDlg.open) renderDetail();
   if (actId) { var el = document.getElementById(actId); if (el && !el.disabled) el.focus(); else if (detailDlg.open) document.getElementById('dlgTitle').focus(); }

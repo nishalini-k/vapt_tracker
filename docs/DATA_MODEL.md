@@ -28,3 +28,9 @@ Whitelisted methods used by the tracker page are in `vapt_tracker/api.py`:
 ## Justification for not closing (added)
 
 Vapt Finding has four extra fields in the Remediation tab: `justification_category`, `justification`, `justification_by`, `justification_on`. Writing, changing or removing a justification adds a row to the finding's Status Log ("Justification added", "Justification updated", "Justification removed"). Coordinators and the owning team's engineers can write one; the Manager role is read-only. It does not change the status or the closing rule.
+
+## Summary page fields (added)
+
+- VAPT Application: `application_type` (Web Application or Mobile Application, default Web Application). Server findings are always shown as type Server.
+- VAPT Finding: `tested_environment` (blank, UAT or Production). Left blank unless someone sets it; the Summary shows an en dash.
+- Age is counted from Date Identified to today for open findings (to the closure date for closed ones). Open means any status except Closed.

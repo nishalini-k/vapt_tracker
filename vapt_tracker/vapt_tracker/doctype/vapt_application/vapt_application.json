@@ -8,6 +8,7 @@
   "application_id",
   "in_scope",
   "criticality",
+  "application_type",
   "app_col",
   "application_owner",
   "application_team",
@@ -52,6 +53,13 @@
    "label": "Criticality",
    "options": "Critical\nHigh\nMedium\nLow",
    "default": "High"
+  },
+  {
+   "fieldname": "application_type",
+   "fieldtype": "Select",
+   "label": "Application type",
+   "options": "Web Application\nMobile Application",
+   "default": "Web Application"
   },
   {
    "fieldname": "app_col",

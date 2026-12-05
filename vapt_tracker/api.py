@@ -60,6 +60,7 @@ def _app_rows(quarter):
 		fields=[
 			"name", "application_id", "application_owner", "application_team",
 			"cloud_owns_application_findings", "last_assessment_date", "next_assessment_date",
+			"application_type",
 		],
 		order_by="application_name asc",
 	)
@@ -87,6 +88,7 @@ def _app_rows(quarter):
 				"team": r.application_team,
 				"status": ASSESSMENT_LABEL.get(statuses.get(r.name), "Not started"),
 				"host": _host(r.name),
+				"appType": r.application_type or "Web Application",
 				"cloudOwnsApplication": bool(cint(r.cloud_owns_application_findings)),
 				"lastAssessment": str(r.last_assessment_date) if r.last_assessment_date else None,
 				"nextAssessment": str(r.next_assessment_date) if r.next_assessment_date else None,
@@ -116,6 +118,7 @@ def _finding_rows(quarter, app_index):
 			"closure_date", "uat_state", "uat_fixed_on", "prod_state", "prod_fixed_on",
 			"vendor_finding_id", "assessment",
 			"justification_category", "justification", "justification_by", "justification_on",
+			"tested_environment",
 		],
 		order_by="creation asc",
 		limit_page_length=0,
@@ -194,6 +197,7 @@ def _finding_rows(quarter, app_index):
 				"status": r.status,
 				"vendorStatus": r.vendor_status or "",
 				"vendorId": r.vendor_finding_id or "",
+				"environment": r.tested_environment or "",
 				"identified": str(r.date_identified) if r.date_identified else "",
 				"target": str(r.target_date) if r.target_date else "",
 				"closed": str(r.closure_date) if r.closure_date else None,

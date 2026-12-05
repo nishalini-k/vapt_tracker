@@ -15,6 +15,7 @@
   "vendor_finding_id",
   "finding_type",
   "affected_item",
+  "tested_environment",
   "vuln_section",
   "title",
   "description",
@@ -148,6 +149,12 @@
    "fieldtype": "Data",
    "label": "Affected Server / Component",
    "reqd": 1
+  },
+  {
+   "fieldname": "tested_environment",
+   "fieldtype": "Select",
+   "label": "Tested environment",
+   "options": "\nUAT\nProduction"
   },
   {
    "fieldname": "vuln_section",
