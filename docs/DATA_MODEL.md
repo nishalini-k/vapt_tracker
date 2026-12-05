@@ -34,3 +34,12 @@ Vapt Finding has four extra fields in the Remediation tab: `justification_catego
 - VAPT Application: `application_type` (Web Application or Mobile Application, default Web Application). Server findings are always shown as type Server.
 - VAPT Finding: `tested_environment` (blank, UAT or Production). Left blank unless someone sets it; the Summary shows an en dash.
 - Age is counted from Date Identified to today for open findings (to the closure date for closed ones). Open means any status except Closed.
+
+
+## Reports and report import
+
+- **Reports page** lists every VAPT Assessment (application, vendor, type, quarter, report date, finding counts). Opening one shows its findings and a printable layout (Print report). Restricted users only see reports containing findings visible to them.
+- **Import** (Coordinators, and team engineers for their own team's applications; Cloud Team engineers also for applications flagged "Cloud Team owns application findings too"): upload a Security Brigade PDF, review the findings found, choose the application, set each finding to Application or Server, then confirm. Nothing is saved at preview.
+- Repeat imports are skipped: an assessment is matched by (application, report date) and a finding by (assessment, vendor finding ID).
+- The importer cannot create applications; pick an existing one. Install `poppler-utils` on the server for the best PDF text extraction.
+- API: `preview_report`, `import_report`, `get_reports`, `get_report` in `vapt_tracker/api.py`; parser in `vapt_tracker/report_parser.py`.

@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, get_datetime, getdate, nowdate
 
-from vapt_tracker import queries
+from vapt_tracker import queries, report_parser
 from vapt_tracker.rules import (
 	JUSTIFICATION_CATEGORIES,
 	CAUSES,
@@ -30,8 +30,11 @@ from vapt_tracker.utils import (
 	current_user_profile,
 	get_application_ownership,
 	get_cloud_team,
+	can_write_findings,
 	get_target_days,
 	get_team_members,
+	get_user_teams,
+	is_coordinator,
 	restricted_teams,
 )
 
@@ -484,6 +487,273 @@ def import_findings(assessment, file_url):
 		frappe.db.rollback()
 		return {"created": 0, "errors": errors}
 	return {"created": len(created), "errors": []}
+
+
+# --------------------------------------------------------------------------
+# Report import (Security Brigade PDF): preview first, then confirm
+# --------------------------------------------------------------------------
+MAX_REPORT_MB = 25
+
+
+def _importable_applications():
+	"""Applications the current user may import a report into."""
+	if not can_write_findings():
+		frappe.throw(_("Your role cannot import reports."), frappe.PermissionError)
+	rows = frappe.get_all(
+		"VAPT Application",
+		filters={"disabled": 0} if frappe.get_meta("VAPT Application").has_field("disabled") else {},
+		fields=["name", "application_name", "application_team", "cloud_owns_application_findings"],
+		order_by="application_name asc",
+	)
+	if is_coordinator():
+		return rows
+	teams = set(get_user_teams())
+	cloud = get_cloud_team()
+	return [
+		r for r in rows
+		if r.application_team in teams or (cint(r.cloud_owns_application_findings) and cloud in teams)
+	]
+
+
+def _read_report(file_url):
+	"""Find the uploaded PDF, check it, and parse it. Returns (file_doc, parsed)."""
+	file_doc = frappe.get_doc("File", {"file_url": file_url})
+	if file_doc.owner != frappe.session.user and not is_coordinator():
+		frappe.throw(_("You can only import a file you uploaded."), frappe.PermissionError)
+	if not (file_doc.file_name or "").lower().endswith(".pdf"):
+		frappe.throw(_("Upload the report as a PDF file."))
+	if cint(file_doc.file_size) > MAX_REPORT_MB * 1024 * 1024:
+		frappe.throw(_("The file is larger than {0} MB.").format(MAX_REPORT_MB))
+	try:
+		text = report_parser.extract_text(file_doc.get_full_path())
+	except Exception as e:
+		frappe.throw(_("The PDF could not be read: {0}").format(str(e)))
+	return file_doc, report_parser.parse_security_brigade(text)
+
+
+@frappe.whitelist()
+def preview_report(file_url):
+	"""Read an uploaded report and show what would be imported. Saves nothing."""
+	apps = _importable_applications()
+	_file, parsed = _read_report(file_url)
+	header = parsed["header"]
+	wanted = (header.get("application") or "").strip().lower()
+	matched = next((a.name for a in apps if a.application_name.strip().lower() == wanted), None)
+
+	duplicates = {"assessment": None, "findings": 0}
+	if matched and header.get("report_date"):
+		existing = frappe.db.get_value(
+			"VAPT Assessment", {"application": matched, "report_date": header["report_date"]}, "name"
+		)
+		duplicates["assessment"] = existing
+		if existing:
+			ids = [f["vendor_id"] for f in parsed["findings"]]
+			duplicates["findings"] = frappe.db.count(
+				"VAPT Finding", {"assessment": existing, "vendor_finding_id": ["in", ids]}
+			) if ids else 0
+	return {
+		"ok": parsed["ok"],
+		"header": header,
+		"assessment": parsed["assessment"],
+		"warnings": parsed["warnings"],
+		"findings": [
+			{
+				"vendor_id": f["vendor_id"], "title": f["title"], "severity": f["severity"],
+				"finding_type": f["finding_type"], "cvss_score": f["cvss_score"],
+				"instances": len(f["instances"]),
+			}
+			for f in parsed["findings"]
+		],
+		"matchedApplication": matched,
+		"applications": [{"id": a.name, "name": a.application_name} for a in apps],
+		"vendorExists": bool(header.get("vendor") and frappe.db.exists("VAPT Vendor", header["vendor"])),
+		"duplicates": duplicates,
+	}
+
+
+@frappe.whitelist()
+def import_report(file_url, application, finding_types=None):
+	"""Create the vendor, assessment and findings from an uploaded report.
+
+	Safe to repeat: an assessment for the same application and report date is
+	reused, and findings already imported from it are skipped. Everything is
+	saved together or not at all.
+	"""
+	allowed = {a.name for a in _importable_applications()}
+	if application not in allowed:
+		frappe.throw(_("You cannot import a report into {0}.").format(application), frappe.PermissionError)
+	file_doc, parsed = _read_report(file_url)
+	if not parsed["ok"] or not parsed["findings"]:
+		frappe.throw(_("No findings were found in this file."))
+	header, a = parsed["header"], parsed["assessment"]
+	if not header.get("report_date"):
+		frappe.throw(_("The report date could not be read from the file."))
+	overrides = frappe.parse_json(finding_types) if finding_types else {}
+
+	try:
+		vendor = None
+		if header.get("vendor"):
+			vendor = frappe.db.get_value("VAPT Vendor", {"vendor_name": header["vendor"]}, "name")
+			if not vendor:
+				v = frappe.get_doc({"doctype": "VAPT Vendor", "vendor_name": header["vendor"], "address": header.get("address")})
+				v.insert(ignore_permissions=True)
+				vendor = v.name
+
+		assessment = frappe.db.get_value(
+			"VAPT Assessment", {"application": application, "report_date": header["report_date"]}, "name"
+		)
+		if not assessment:
+			doc = frappe.get_doc({
+				"doctype": "VAPT Assessment",
+				"application": application,
+				"vendor": vendor,
+				"assessment_type": a.get("assessment_type") or None,
+				"status": "Report Received",
+				"planned_start_date": a.get("start_date") or header["report_date"],
+				"start_date": a.get("start_date") or None,
+				"completion_date": a.get("completion_date") or None,
+				"report_date": header["report_date"],
+				"created_by_consultant": a.get("created_by_consultant"),
+				"approved_by_consultant": a.get("approved_by_consultant"),
+				"report": file_url,
+				"remarks": _("Imported from the uploaded report on {0}.").format(nowdate()),
+			})
+			doc.insert(ignore_permissions=True)
+			assessment = doc.name
+
+		app_name = frappe.db.get_value("VAPT Application", application, "application_name")
+		created = skipped = 0
+		for f in parsed["findings"]:
+			if frappe.db.exists("VAPT Finding", {"assessment": assessment, "vendor_finding_id": f["vendor_id"]}):
+				skipped += 1
+				continue
+			ftype = overrides.get(f["vendor_id"]) or f["finding_type"]
+			if ftype not in ("Application", "Server"):
+				ftype = "Application"
+			first = f["instances"][0]["url"] if f["instances"] else ""
+			path = "/" + first.split("//", 1)[-1].split("/", 1)[1] if "//" in first and "/" in first.split("//", 1)[-1] else first
+			frappe.get_doc({
+				"doctype": "VAPT Finding",
+				"assessment": assessment,
+				"vendor_finding_id": f["vendor_id"],
+				"finding_type": ftype,
+				"title": f["title"],
+				"affected_item": path or app_name,
+				"severity": f["severity"],
+				"cvss_score": f["cvss_score"],
+				"cvss_vector": f["cvss_vector"],
+				"cause": f["cause"] or None,
+				"impact": f["impact"] or None,
+				"responsibility": f["responsibility"] or None,
+				"difficulty": f["difficulty"] or None,
+				"description": f["description"],
+				"recommendation": f["recommendation"],
+				"vendor_status": "Vulnerable",
+				"status": "Open",
+				"date_identified": header["report_date"],
+				"instances": [{"url": i["url"], "parameter": i["parameter"], "instance_status": "Vulnerable"} for i in f["instances"]],
+				"references": [{"reference_type": r["type"], "reference_id": r["id"], "description": r["description"]} for r in f["references"]],
+			}).insert(ignore_permissions=True)
+			created += 1
+	except Exception:
+		frappe.db.rollback()
+		raise
+	return {"assessment": assessment, "created": created, "skipped": skipped}
+
+
+# --------------------------------------------------------------------------
+# Reports: one row per assessment, and one report in full
+# --------------------------------------------------------------------------
+@frappe.whitelist()
+def get_reports():
+	"""Every assessment the user can see, with live finding counts."""
+	rows = frappe.get_list(
+		"VAPT Assessment",
+		fields=[
+			"name", "application", "vendor", "assessment_type", "status", "quarter_label",
+			"start_date", "completion_date", "report_date", "report", "created_by_consultant", "approved_by_consultant",
+		],
+		order_by="report_date desc, creation desc",
+		limit_page_length=0,
+	)
+	findings = frappe.get_list(
+		"VAPT Finding", fields=["assessment", "severity", "status"], limit_page_length=0
+	)
+	counts = {}
+	for f in findings:
+		c = counts.setdefault(f.assessment, {"total": 0, "open": 0, "closed": 0, "critHigh": 0})
+		c["total"] += 1
+		if f.status == "Closed":
+			c["closed"] += 1
+		else:
+			c["open"] += 1
+			if f.severity in ("Critical", "High"):
+				c["critHigh"] += 1
+	if restricted_teams() is not None:
+		# Team members only see reports that contain findings they are allowed to see
+		rows = [r for r in rows if counts.get(r.name, {}).get("total")]
+	names = {a: frappe.db.get_value("VAPT Application", a, "application_name") for a in {r.application for r in rows}}
+	out = []
+	for r in rows:
+		c = counts.get(r.name, {"total": 0, "open": 0, "closed": 0, "critHigh": 0})
+		out.append({
+			"id": r.name, "application": names.get(r.application) or r.application, "vendor": r.vendor or "",
+			"type": r.assessment_type or "", "status": r.status, "quarter": r.quarter_label or "",
+			"start": str(r.start_date or ""), "end": str(r.completion_date or ""), "reportDate": str(r.report_date or ""),
+			"reportFile": r.report or "", "createdBy": r.created_by_consultant or "", "approvedBy": r.approved_by_consultant or "",
+			**c,
+		})
+	return out
+
+
+@frappe.whitelist()
+def get_report(name):
+	"""One assessment with its findings in full, for the report view and printing."""
+	frappe.has_permission("VAPT Assessment", "read", doc=name, throw=True)
+	a = frappe.get_doc("VAPT Assessment", name)
+	app = frappe.db.get_value("VAPT Application", a.application, ["application_name", "application_team"], as_dict=True)
+	rows = frappe.get_list(
+		"VAPT Finding",
+		filters={"assessment": name},
+		fields=[
+			"name", "vendor_finding_id", "title", "severity", "status", "finding_type", "cvss_score", "cvss_vector",
+			"responsible_team", "target_date", "date_identified", "affected_item", "description", "recommendation",
+			"cause", "impact", "difficulty", "responsibility",
+		],
+		limit_page_length=0,
+	)
+	if restricted_teams() is not None and not rows:
+		frappe.throw(_("You do not have access to this report."), frappe.PermissionError)
+	order = {s: i for i, s in enumerate(SEVERITIES)}
+	rows.sort(key=lambda r: (order.get(r.severity, 9), r.vendor_finding_id or r.name))
+	names = [r.name for r in rows]
+	inst = {}
+	refs = {}
+	if names:
+		for i in frappe.get_all("VAPT Finding Instance", filters={"parent": ["in", names]}, fields=["parent", "url", "parameter"], order_by="idx asc"):
+			inst.setdefault(i.parent, []).append({"url": i.url, "parameter": i.parameter or ""})
+		for r in frappe.get_all("VAPT Finding Reference", filters={"parent": ["in", names]}, fields=["parent", "reference_type", "reference_id", "description"], order_by="idx asc"):
+			refs.setdefault(r.parent, []).append({"type": r.reference_type, "id": r.reference_id, "description": r.description or ""})
+	return {
+		"id": a.name,
+		"application": app.application_name if app else a.application,
+		"team": app.application_team if app else "",
+		"vendor": a.vendor or "", "type": a.assessment_type or "", "status": a.status, "quarter": a.quarter_label or "",
+		"start": str(a.start_date or ""), "end": str(a.completion_date or ""), "reportDate": str(a.report_date or ""),
+		"createdBy": a.created_by_consultant or "", "approvedBy": a.approved_by_consultant or "",
+		"reportFile": a.report or "", "scope": a.scope_notes or "",
+		"findings": [
+			{
+				"id": r.name, "vendorId": r.vendor_finding_id or "", "title": r.title, "severity": r.severity, "status": r.status,
+				"type": r.finding_type, "cvss": r.cvss_score, "vector": r.cvss_vector or "", "team": r.responsible_team or "",
+				"target": str(r.target_date or ""), "identified": str(r.date_identified or ""), "item": r.affected_item or "",
+				"description": r.description or "", "recommendation": r.recommendation or "", "cause": r.cause or "",
+				"impact": r.impact or "", "difficulty": r.difficulty or "", "responsibility": r.responsibility or "",
+				"instances": inst.get(r.name, []), "references": refs.get(r.name, []),
+			}
+			for r in rows
+		],
+	}
 
 
 # --------------------------------------------------------------------------

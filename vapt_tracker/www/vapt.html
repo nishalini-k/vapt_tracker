@@ -424,6 +424,39 @@ th[aria-sort="ascending"] .arr,th[aria-sort="descending"] .arr{opacity:1;color:v
 @media (max-width:1100px){.sum-grid3{grid-template-columns:1fr}.det-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.det-filters{grid-template-columns:1fr}}
 
+/* Reports page and import */
+.rep-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 20px;margin:0 0 18px;padding:14px 18px}
+.rep-meta dt{font-size:12px;font-weight:600;color:var(--muted);margin:0}
+.rep-meta dd{margin:2px 0 0;font-weight:500;overflow-wrap:anywhere}
+.rep-finding{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 20px;margin:0 0 14px}
+.rep-finding h3{font-size:16px;margin:0 0 4px}
+.rep-finding .rep-line{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted);margin:0 0 10px}
+.rep-finding h4{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+.rep-finding p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.rep-finding ul{margin:0;padding-left:18px;overflow-wrap:anywhere}
+.rep-finding li{margin:2px 0}
+.rep-actions{display:flex;flex-wrap:wrap;gap:8px}
+#importDlg{width:min(860px,calc(100vw - 24px))}
+.imp-drop{padding:16px;border:1px dashed var(--line);border-radius:8px;background:var(--surface-2)}
+.imp-list{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin:10px 0 14px}
+.imp-list table th,.imp-list table td{padding:7px 10px;font-size:13px}
+.imp-notice{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);margin:0 0 12px;font-size:13.5px}
+.imp-notice ul{margin:6px 0 0;padding-left:18px}
+.imp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 20px;margin:0 0 14px}
+.imp-grid div{display:flex;gap:8px;font-size:13.5px}
+.imp-grid dt{color:var(--muted);min-width:90px}
+.imp-grid dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+@media (max-width:900px){.rep-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.imp-grid{grid-template-columns:1fr}}
+@media print{
+  .sidebar,.topbar,.no-print,dialog,.toasts{display:none!important}
+  .app{display:block!important}.content{padding:0!important}
+  body{background:#fff!important;color:#000!important}
+  .kl,.rep-finding,.tbl-card,.card{border-color:#999!important;box-shadow:none!important}
+  .rep-finding{break-inside:auto}.rep-finding h3,.rep-finding h4{break-after:avoid}
+  .tbl-wrap{max-height:none!important;overflow:visible!important}
+  a{color:#000!important;text-decoration:none!important}
+}
+
 /* Justification for findings a team cannot close */
 .just-quote{margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere}
 .just-cat{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
@@ -458,6 +491,7 @@ th[aria-sort="ascending"] .arr,th[aria-sort="descending"] .arr{opacity:1;color:v
         <li><a href="#summary" data-route="summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Summary</a></li>
         <li><a href="#applications" data-route="applications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg>Applications</a></li>
         <li><a href="#findings" data-route="findings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>Findings</a></li>
+        <li><a href="#reports" data-route="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg>Reports</a></li>
         <li><a href="#teams" data-route="teams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17 14.6c2.5.2 4.1 1.8 4.5 4.4"/></svg>Team workload</a></li>
       </ul>
     </nav>
@@ -481,6 +515,7 @@ th[aria-sort="ascending"] .arr,th[aria-sort="descending"] .arr{opacity:1;color:v
 
 <dialog id="detailDlg" aria-labelledby="dlgTitle"></dialog>
 <dialog id="addDlg" class="narrow" aria-labelledby="addTitle"></dialog>
+<dialog id="importDlg" aria-labelledby="impTitle"></dialog>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <script src="/assets/vapt_tracker/js/vaptData.js"></script>
 <script>window.VAPT_BOOT = { csrf_token: {{ csrf_token | tojson }} };</script>
@@ -1267,8 +1302,170 @@ view.addEventListener('click', function (e) {
   }
 });
 
-var ROUTES = { dashboard: renderDashboard, summary: renderSummary, applications: renderApplications, findings: renderFindings, teams: renderTeams };
-var TITLES = { dashboard:'Dashboard', summary:'Summary', applications:'Applications', findings:'Findings', teams:'Team workload' };
+/* ======================= Reports and report import ======================= */
+state.rep = { list: null, open: null, detail: null, err: '' };
+state.imp = { step: 'pick', fileUrl: '', preview: null, err: '', busy: false };
+function sevGroupOf(s) { return s === 'Critical' ? 'High' : s === 'Informational' ? 'Info' : s; }
+function sevDot(s) { return '<span class="hbar-name ' + (SEV_CLASS[sevGroupOf(s)] || '') + '"><i class="sev-dot" aria-hidden="true"></i>' + esc(s) + '</span>'; }
+
+function renderReports() {
+  if (state.rep.open) { renderReportDetail(); return; }
+  view.innerHTML =
+    '<div class="view-head"><div><h1 id="viewTitle" tabindex="-1">Reports</h1><p class="sub">Every vendor report that has been imported, with its findings.</p></div>' +
+    (ME.can_write ? '<div class="rep-actions"><button type="button" class="btn btn-primary" id="importBtn">Import report</button></div>' : '') + '</div>' +
+    '<div id="repBody"><p class="empty">Loading reports…</p></div>';
+  if (state.rep.list) { renderReportList(); return; }
+  api('get_reports').then(function (rows) { state.rep.list = rows || []; if (state.route === 'reports' && !state.rep.open) renderReportList(); },
+    function (e) { var h = document.getElementById('repBody'); if (h) h.innerHTML = '<p class="empty" role="alert">' + esc(e.message) + '</p>'; });
+}
+function renderReportList() {
+  var host = document.getElementById('repBody'); if (!host) return;
+  var rows = state.rep.list;
+  if (!rows.length) { host.innerHTML = '<p class="empty">No reports yet.' + (ME.can_write ? ' Use Import report to add one.' : '') + '</p>'; return; }
+  host.innerHTML = '<section class="tbl-card" aria-label="Reports"><div class="tbl-wrap" tabindex="0" role="region" aria-label="Reports table"><table class="sum-table"><thead><tr>' +
+    ['Application', 'Vendor', 'Type', 'Quarter', 'Report date', 'Findings', 'Open', 'Critical and high open', 'Closed', ''].map(function (h, i) {
+      return '<th scope="col" style="padding:9px 14px;' + (i > 4 && i < 9 ? 'text-align:right' : 'text-align:left') + '">' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    rows.map(function (r) {
+      return '<tr class="clickable" tabindex="0" data-report="' + esc(r.id) + '" aria-label="' + esc(r.application + ', report of ' + r.reportDate) + '">' +
+        '<td style="text-align:left"><strong>' + esc(r.application) + '</strong></td><td style="text-align:left">' + esc(r.vendor || '–') + '</td><td style="text-align:left">' + esc(r.type || '–') + '</td>' +
+        '<td style="text-align:left" class="nowrap">' + esc(r.quarter || '–') + '</td><td style="text-align:left" class="nowrap">' + fmt(r.reportDate) + '</td>' +
+        '<td>' + r.total + '</td><td>' + sumNum(r.open) + '</td><td>' + sumNum(r.critHigh) + '</td><td>' + sumNum(r.closed) + '</td>' +
+        '<td style="text-align:right"><button type="button" class="btn btn-ghost btn-sm" data-report="' + esc(r.id) + '">View</button></td></tr>';
+    }).join('') + '</tbody></table></div></section>';
+}
+function openReport(id) {
+  state.rep.open = id; state.rep.detail = null;
+  renderReportDetail();
+  api('get_report', { name: id }).then(function (d) { state.rep.detail = d; if (state.rep.open === id && state.route === 'reports') renderReportDetail(); },
+    function (e) { state.rep.err = e.message; var h = document.getElementById('repDetail'); if (h) h.innerHTML = '<p class="empty" role="alert">' + esc(e.message) + '</p>'; });
+}
+function renderReportDetail() {
+  var d = state.rep.detail;
+  view.innerHTML =
+    '<div class="view-head"><div><h1 id="viewTitle" tabindex="-1">' + (d ? esc(d.application) + ' · report of ' + fmt(d.reportDate) : 'Report') + '</h1>' +
+    '<p class="sub">' + (d ? esc(d.id) + (d.vendor ? ' · ' + esc(d.vendor) : '') : 'Loading…') + '</p></div>' +
+    '<div class="rep-actions no-print"><button type="button" class="btn btn-ghost" id="repBack">All reports</button>' +
+    (d && d.reportFile ? '<a class="btn btn-ghost" href="' + esc(d.reportFile) + '" target="_blank" rel="noopener">Open PDF</a>' : '') +
+    (d ? '<button type="button" class="btn btn-primary" id="repPrint">Print report</button>' : '') + '</div></div><div id="repDetail">' + (d ? reportDetailHtml(d) : '<p class="empty">Loading report…</p>') + '</div>';
+}
+function reportDetailHtml(d) {
+  var open = d.findings.filter(function (f) { return f.status !== 'Closed'; }).length;
+  var ch = d.findings.filter(function (f) { return f.status !== 'Closed' && (f.severity === 'Critical' || f.severity === 'High'); }).length;
+  function cell(tone, label, val, note) { return '<li class="kl-cell ' + tone + '"><div class="kl-label">' + esc(label) + '</div><div class="kl-val">' + val + '</div><div class="kl-note">' + esc(note) + '</div></li>'; }
+  var meta = [['Application', d.application], ['Vendor', d.vendor], ['Assessment type', d.type], ['Quarter', d.quarter],
+    ['Test period', d.start ? fmt(d.start) + ' to ' + fmt(d.end) : ''], ['Report date', fmt(d.reportDate)], ['Created by', d.createdBy], ['Approved by', d.approvedBy]];
+  return '<dl class="card rep-meta">' + meta.map(function (m) { return '<div><dt>' + m[0] + '</dt><dd>' + (m[1] ? esc(m[1]) : '–') + '</dd></div>'; }).join('') + '</dl>' +
+    '<section class="kl" aria-label="Report figures"><ul class="kl-row four">' +
+      cell('', 'Findings in report', d.findings.length, d.findings.length ? 'Listed below' : 'None recorded') +
+      cell(open ? 'amber' : '', 'Open', open, !d.findings.length ? 'Nothing to show' : !open ? 'Everything is closed' : open + ' of ' + d.findings.length + ' still open') +
+      cell(ch ? 'red' : '', 'Critical and high open', ch, ch ? plural(ch, 'finding') + ' to fix first' : 'None open') +
+      cell('', 'Closed', d.findings.length - open, d.findings.length - open ? 'Verified and finished' : 'Nothing verified yet') + '</ul></section>' +
+    '<section class="tbl-card" aria-label="Findings in this report" style="margin-bottom:18px"><div class="tbl-wrap" tabindex="0" role="region" aria-label="Findings table"><table class="sum-table"><thead><tr>' +
+    ['ID', 'Finding', 'Severity', 'CVSS', 'Status', 'Responsible team', 'Target date'].map(function (h) { return '<th scope="col" style="padding:9px 14px;text-align:left">' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    (d.findings.length ? d.findings.map(function (f) {
+      var can = !!byId(f.id);
+      return '<tr' + (can ? ' class="clickable" tabindex="0" data-open="' + esc(f.id) + '"' : '') + '><td style="text-align:left" class="nowrap">' + esc(f.vendorId || f.id) + '</td><td style="text-align:left;white-space:normal;min-width:220px">' + esc(f.title) + '</td>' +
+        '<td style="text-align:left" class="nowrap">' + sevDot(f.severity) + '</td><td style="text-align:left">' + (f.cvss === null || f.cvss === undefined ? '–' : esc(f.cvss)) + '</td>' +
+        '<td style="text-align:left" class="nowrap">' + esc(f.status) + '</td><td style="text-align:left">' + esc(f.team || '–') + '</td><td style="text-align:left" class="nowrap">' + fmt(f.target) + '</td></tr>';
+    }).join('') : '<tr><td colspan="7" class="empty">No findings are recorded for this report, or none are visible to you.</td></tr>') + '</tbody></table></div></section>' +
+    d.findings.map(function (f) {
+      return '<article class="rep-finding" aria-label="' + esc(f.title) + '"><h3>' + esc((f.vendorId ? f.vendorId + '. ' : '') + f.title) + '</h3>' +
+        '<div class="rep-line"><span>' + sevDot(f.severity) + '</span>' + (f.cvss !== null && f.cvss !== undefined ? '<span>CVSS ' + esc(f.cvss) + (f.vector ? ' (' + esc(f.vector) + ')' : '') + '</span>' : '') +
+        '<span>' + esc(f.type) + ' finding</span><span>Status: ' + esc(f.status) + '</span>' + (f.team ? '<span>Team: ' + esc(f.team) + '</span>' : '') + '</div>' +
+        (f.cause || f.impact || f.responsibility || f.difficulty ? '<div class="rep-line">' + [['Cause', f.cause], ['Impact', f.impact], ['Responsibility', f.responsibility], ['Difficulty', f.difficulty]].filter(function (x) { return x[1]; }).map(function (x) { return '<span>' + x[0] + ': ' + esc(x[1]) + '</span>'; }).join('') + '</div>' : '') +
+        (f.description ? '<h4>Description</h4><p>' + esc(f.description) + '</p>' : '') +
+        (f.recommendation ? '<h4>Recommendation</h4><p>' + esc(f.recommendation) + '</p>' : '') +
+        (f.instances.length ? '<h4>Instances</h4><ul>' + f.instances.map(function (i) { return '<li>' + esc(i.url) + (i.parameter ? ' – ' + esc(i.parameter) : '') + '</li>'; }).join('') + '</ul>' : '') +
+        (f.references.length ? '<h4>References</h4><ul>' + f.references.map(function (r) { return '<li>' + esc(r.id) + (r.description ? ': ' + esc(r.description) : '') + '</li>'; }).join('') + '</ul>' : '') + '</article>';
+    }).join('');
+}
+
+/* ---- import dialog ---- */
+var importDlg = document.getElementById('importDlg');
+function openImport() {
+  state.imp = { step: 'pick', fileUrl: '', preview: null, err: '', busy: false };
+  renderImport(); importDlg.showModal();
+  var t = document.getElementById('impTitle'); if (t) t.focus();
+}
+function impShell(body) {
+  return '<div class="dlg-head"><div><div class="dlg-ids">Security Brigade report</div><h2 id="impTitle" tabindex="-1">Import report</h2></div>' +
+    '<button type="button" class="icon-btn" data-close aria-label="Close">' + CLOSE_ICON + '</button></div><div class="dlg-body">' + body + '</div>';
+}
+function renderImport() {
+  var s = state.imp, err = '<p class="field-err" id="impErr" role="alert">' + esc(s.err) + '</p>';
+  if (s.step === 'pick') {
+    importDlg.innerHTML = impShell('<form id="impPick" novalidate><p class="hint" style="margin:0 0 12px">Choose the report as a PDF. You will see what was found and can check it before anything is saved. Importing the same report twice does not create duplicates.</p>' +
+      '<div class="imp-drop"><div class="field" style="margin:0"><label for="impFile">Report file (PDF, up to 25 MB)</label><input class="input" type="file" id="impFile" accept="application/pdf,.pdf" aria-describedby="impErr"></div></div>' + err +
+      '<div class="dlg-actions"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button type="submit" class="btn btn-primary"' + (s.busy ? ' disabled' : '') + '>' + (s.busy ? 'Reading…' : 'Read report') + '</button></div></form>');
+    return;
+  }
+  var p = s.preview, h = p.header, a = p.assessment, dup = p.duplicates;
+  var warn = p.warnings.length ? '<div class="imp-notice" role="alert"><strong>Check these before importing</strong><ul>' + p.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>' : '';
+  var dupMsg = dup.assessment ? '<div class="imp-notice">A report for this application dated ' + fmt(h.report_date) + ' is already imported (' + esc(dup.assessment) + '). ' +
+    (dup.findings ? plural(dup.findings, 'finding') + ' from it already exist and will be skipped.' : 'Any findings not yet saved will be added to it.') + '</div>' : '';
+  var appSel = '<div class="field"><label for="impApp">Import into application</label><select class="input" id="impApp" aria-describedby="impErr">' + opt('', p.matchedApplication ? 'Choose application' : 'Choose application (no match for “' + (h.application || '') + '”)', !p.matchedApplication) +
+    p.applications.map(function (x) { return opt(x.id, x.name, x.id === p.matchedApplication); }).join('') + '</select>' +
+    (p.applications.length ? '' : '<p class="hint">You do not have an application to import into. Ask a coordinator.</p>') + '</div>';
+  importDlg.innerHTML = impShell('<form id="impConfirm" novalidate>' + warn + dupMsg +
+    '<dl class="imp-grid"><div><dt>Application</dt><dd>' + esc(h.application || '–') + '</dd></div><div><dt>Vendor</dt><dd>' + esc(h.vendor || '–') + (h.vendor && !p.vendorExists ? ' (will be added)' : '') + '</dd></div>' +
+    '<div><dt>Report date</dt><dd>' + fmt(h.report_date) + '</dd></div><div><dt>Test period</dt><dd>' + (a.start_date ? fmt(a.start_date) + ' to ' + fmt(a.completion_date) : '–') + '</dd></div>' +
+    '<div><dt>Type</dt><dd>' + esc(a.assessment_type || '–') + '</dd></div><div><dt>Findings</dt><dd>' + p.findings.length + '</dd></div></dl>' + appSel +
+    '<p class="hint" style="margin:0 0 6px">Check each finding. Set the type to Server for server-level findings (the team that owns it depends on this).</p>' +
+    '<div class="imp-list" tabindex="0" role="region" aria-label="Findings found in the report"><table><thead><tr><th scope="col">ID</th><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Type</th></tr></thead><tbody>' +
+    p.findings.map(function (f) {
+      return '<tr><td class="nowrap">' + esc(f.vendor_id) + '</td><td style="white-space:normal">' + esc(f.title) + '</td><td class="nowrap">' + sevDot(f.severity) + '</td>' +
+        '<td><label class="sr-only" for="impT-' + esc(f.vendor_id) + '">Type of ' + esc(f.title) + '</label><select class="input imp-type" id="impT-' + esc(f.vendor_id) + '" data-id="' + esc(f.vendor_id) + '"><option' + (f.finding_type === 'Application' ? ' selected' : '') + '>Application</option><option' + (f.finding_type === 'Server' ? ' selected' : '') + '>Server</option></select></td></tr>';
+    }).join('') + '</tbody></table></div>' + err +
+    '<div class="dlg-actions"><button type="button" class="btn btn-ghost" id="impBack">Choose another file</button><button type="submit" class="btn btn-primary"' + (s.busy || !p.ok ? ' disabled' : '') + '>' + (s.busy ? 'Importing…' : 'Import ' + plural(p.findings.length, 'finding')) + '</button></div></form>');
+}
+function uploadReportFile(file) {
+  var fd = new FormData(); fd.append('file', file, file.name); fd.append('is_private', '1'); fd.append('folder', 'Home/Attachments');
+  return fetch('/api/method/upload_file', { method: 'POST', credentials: 'same-origin', headers: { 'X-Frappe-CSRF-Token': CSRF, 'Accept': 'application/json' }, body: fd })
+    .then(function (res) { return res.json().then(function (j) { if (!res.ok || !j.message) throw new Error('The file could not be uploaded.'); return j.message.file_url; }, function () { throw new Error('The file could not be uploaded.'); }); });
+}
+importDlg.addEventListener('click', function (e) {
+  if (e.target === importDlg || e.target.closest('[data-close]')) { importDlg.close(); return; }
+  if (e.target.closest('#impBack')) { state.imp = { step: 'pick', fileUrl: '', preview: null, err: '', busy: false }; renderImport(); document.getElementById('impTitle').focus(); }
+});
+importDlg.addEventListener('submit', function (e) {
+  e.preventDefault(); var s = state.imp;
+  if (e.target.id === 'impPick') {
+    var f = document.getElementById('impFile').files[0];
+    if (!f) { s.err = 'Choose a PDF file first.'; renderImport(); document.getElementById('impFile').focus(); return; }
+    if (!/\.pdf$/i.test(f.name)) { s.err = 'The report must be a PDF file.'; renderImport(); return; }
+    if (f.size > 25 * 1024 * 1024) { s.err = 'The file is larger than 25 MB.'; renderImport(); return; }
+    s.busy = true; s.err = ''; renderImport();
+    uploadReportFile(f).then(function (url) { s.fileUrl = url; return api('preview_report', { file_url: url }); })
+      .then(function (p) { s.preview = p; s.step = 'review'; s.busy = false; s.err = p.ok ? '' : 'No findings were found in this file.'; renderImport(); document.getElementById('impTitle').focus(); },
+        function (er) { s.busy = false; s.err = er.message; renderImport(); });
+    return;
+  }
+  if (e.target.id === 'impConfirm') {
+    var appId = document.getElementById('impApp').value;
+    importDlg.querySelectorAll('.imp-type').forEach(function (x) { s.preview.findings.forEach(function (f) { if (f.vendor_id === x.getAttribute('data-id')) f.finding_type = x.value; }); });
+    if (!appId) { s.err = 'Choose the application these findings belong to.'; renderImport(); document.getElementById('impApp').focus(); return; }
+    var types = {}; importDlg.querySelectorAll('.imp-type').forEach(function (x) { types[x.getAttribute('data-id')] = x.value; });
+    s.preview.matchedApplication = appId; s.busy = true; s.err = ''; renderImport();
+    api('import_report', { file_url: s.fileUrl, application: appId, finding_types: JSON.stringify(types) }).then(function (r) {
+      importDlg.close(); state.rep.list = null; state.rep.open = null;
+      return load(QUARTER).then(function () { toast('Imported ' + plural(r.created, 'finding') + (r.skipped ? ', skipped ' + r.skipped + ' already imported' : '') + '.'); if (state.route === 'reports') renderReports(); else location.hash = '#reports'; });
+    }, function (er) { s.busy = false; s.err = er.message; renderImport(); });
+  }
+});
+view.addEventListener('click', function (e) {
+  if (e.target.closest('#importBtn')) { openImport(); return; }
+  if (e.target.closest('#repBack')) { state.rep.open = null; state.rep.detail = null; renderReports(); var t = document.getElementById('viewTitle'); if (t) t.focus(); return; }
+  if (e.target.closest('#repPrint')) { window.print(); return; }
+  var r = e.target.closest('[data-report]');
+  if (r) { openReport(r.getAttribute('data-report')); }
+});
+view.addEventListener('keydown', function (e) {
+  if (e.key !== 'Enter') return;
+  var r = e.target.closest('tr[data-report]'); if (r && e.target === r) openReport(r.getAttribute('data-report'));
+});
+
+var ROUTES = { dashboard: renderDashboard, summary: renderSummary, reports: renderReports, applications: renderApplications, findings: renderFindings, teams: renderTeams };
+var TITLES = { dashboard:'Dashboard', summary:'Summary', reports:'Reports', applications:'Applications', findings:'Findings', teams:'Team workload' };
 function renderRoute() {
   ROUTES[state.route]();
   document.querySelectorAll('.nav a').forEach(function (a) {
