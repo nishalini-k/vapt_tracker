@@ -684,7 +684,7 @@ def import_report(file_url, application, finding_types=None):
 				"references": [{"reference_type": r["type"], "reference_id": r["id"], "description": r["description"]} for r in f["references"]],
 			})
 			if vstatus != "Vulnerable":
-				doc.log("Imported", None, status, _("Imported from the report. The vendor lists this finding as {0}.").format(vstatus))
+				doc.log("Vendor status changed", None, status, _("Imported from the report. The vendor lists this finding as {0}.").format(vstatus))
 			doc.insert(ignore_permissions=True)
 			created += 1
 	except Exception:
