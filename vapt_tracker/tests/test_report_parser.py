@@ -136,3 +136,103 @@ class ParserTests(unittest.TestCase):
 
 if __name__ == "__main__":
 	unittest.main()
+
+
+# ---------------------------------------------------------------- newer "Export ID" layout
+V2_SAMPLE = """CONFIDENTIAL
+T E C H N I C A L R E P O R T · G R E Y - B O X W E B A P P L I C A T I O N P E N E T R A T I O N T E S T I N G
+Demo App
+Prepared for Example Limited
+REPORT ID
+SB/Example/WAPT/2026/1
+ASSESSMENT WINDOW
+01 September 2026 – 20 October 2026
+ISSUED
+30 September 2026
+All findings (2)
+3.1 High findings (1)
+#900001 HIGH VULNERABLE
+Broken Access Control
+CWE-284 · Improper Access Control A01 A01:2021 Broken Access Control
+SUMMARY
+Check permissions.
+DESCRIPTION
+Users can reach pages they should not.
+AFFECTED INSTANCES (2)
+https://demo.example.com/api/roles Vulnerable
+https://demo.example.com/api/users/abc
+(id) Confirmed
+Fix
+RECOMMENDATION
+Enforce checks.
+CVSS V3.1 SCORE
+8.3
+CVSS V3.1 METRICS
+Attack vector Network
+IMPACT
+Access Compromised
+CAUSE
+Patch Management
+REMEDIATION OWNER
+System Administrator
+CVSS V3.1 VECTOR
+EFFORT
+Easy
+CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:L
+GREY-BOX WEB APPLICATION PENETRATION TESTING — EXAMPLE LIMITED Confidential · Page 5 of 9
+SB-AAAA-BBBB
+Export ID SB-AAAA-BBBB
+3.2 Medium findings (1)
+#900002 MEDIUM CONFIRMED FIX
+Rate Limiting Missing
+CWE-770 · Allocation of Resources Without Limits or Throttling
+DESCRIPTION
+No throttling.
+AFFECTED INSTANCES (1)
+https://demo.example.comapi/auth/login (username)
+RECOMMENDATION
+Add limits.
+CVSS V3.1 SCORE
+4.8
+IMPACT
+User Account Compromise
+CAUSE
+Brute force Susceptibility
+REMEDIATION OWNER
+Developer
+EFFORT
+Medium
+CVSS V3.1 VECTOR
+CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:L
+4. All in-scope assets (1)
+ASSESSOR
+Example InfoSec Private
+Limited
+contact@example.com
+"""
+
+
+def test_new_layout_is_detected_and_read():
+	r = rp.parse_security_brigade(V2_SAMPLE)
+	assert r["ok"] and r["warnings"] == []
+	h = r["header"]
+	assert (h["application"], h["report_date"], h["vendor"]) == ("Demo App", "2026-09-30", "Example InfoSec Private Limited")
+	assert (r["assessment"]["start_date"], r["assessment"]["completion_date"]) == ("2026-09-01", "2026-10-20")
+	a, b = r["findings"]
+	assert (a["vendor_id"], a["severity"], a["vendor_status"], a["cvss_score"]) == ("#900001", "High", "Vulnerable", 8.3)
+	assert (a["cause"], a["impact"], a["responsibility"], a["difficulty"]) == (
+		"Insufficient Patch Management", "Access Compromised", "System Administrator", "Easy")
+	assert a["cvss_vector"].startswith("CVSS:3.1/AV:N")
+	assert [(i["url"], i["parameter"], i["status"]) for i in a["instances"]] == [
+		("https://demo.example.com/api/roles", "", "Vulnerable"),
+		("https://demo.example.com/api/users/abc", "id", "Confirmed Fixed")]
+	assert (b["vendor_status"], b["cause"]) == ("Confirmed Fixed", "Brute Force Susceptibility")
+	assert b["instances"][0]["url"] == "https://demo.example.com/api/auth/login"  # missing slash restored
+	assert ("CWE", "CWE-284") in [(x["type"], x["id"]) for x in a["references"]]
+	assert ("OWASP", "A01:2021") in [(x["type"], x["id"]) for x in a["references"]]
+
+
+def test_new_layout_warns_when_a_value_is_unknown():
+	r = rp.parse_security_brigade(V2_SAMPLE.replace("System Administrator", "Wizard"))
+	assert any("Remediation Owner" in w for w in r["warnings"])
+	assert r["findings"][0]["responsibility"] == "Other"

@@ -531,14 +531,29 @@ def _read_report(file_url):
 	return file_doc, report_parser.parse_security_brigade(text)
 
 
+def _status_on_import(vendor_status):
+	"""The tracker status a finding starts with, given the vendor's own status.
+
+	Closing and reconfirming are coordinator-only, so an engineer's import leaves
+	vendor-confirmed fixes as Addressed for the coordinator to take forward."""
+	if vendor_status == "Confirmed Fixed":
+		return "Closed" if is_coordinator() else "Addressed"
+	if vendor_status == "Fixed":
+		return "Moved to revalidation"
+	return "Open"
+
+
 @frappe.whitelist()
 def preview_report(file_url):
 	"""Read an uploaded report and show what would be imported. Saves nothing."""
 	apps = _importable_applications()
 	_file, parsed = _read_report(file_url)
 	header = parsed["header"]
-	wanted = (header.get("application") or "").strip().lower()
-	matched = next((a.name for a in apps if a.application_name.strip().lower() == wanted), None)
+	def _key(x):
+		return "".join(ch for ch in (x or "").lower() if ch.isalnum())
+
+	wanted = _key(header.get("application"))
+	matched = next((a.name for a in apps if wanted and _key(a.application_name) == wanted), None)
 
 	duplicates = {"assessment": None, "findings": 0}
 	if matched and header.get("report_date"):
@@ -561,6 +576,8 @@ def preview_report(file_url):
 				"vendor_id": f["vendor_id"], "title": f["title"], "severity": f["severity"],
 				"finding_type": f["finding_type"], "cvss_score": f["cvss_score"],
 				"instances": len(f["instances"]),
+				"vendor_status": f.get("vendor_status", "Vulnerable"),
+				"tracker_status": _status_on_import(f.get("vendor_status", "Vulnerable")),
 			}
 			for f in parsed["findings"]
 		],
@@ -590,6 +607,8 @@ def import_report(file_url, application, finding_types=None):
 		frappe.throw(_("The report date could not be read from the file."))
 	overrides = frappe.parse_json(finding_types) if finding_types else {}
 
+	prior_import_flag = frappe.flags.in_import
+	frappe.flags.in_import = True  # the finding controller skips workflow checks while importing
 	try:
 		vendor = None
 		if header.get("vendor"):
@@ -632,7 +651,11 @@ def import_report(file_url, application, finding_types=None):
 				ftype = "Application"
 			first = f["instances"][0]["url"] if f["instances"] else ""
 			path = "/" + first.split("//", 1)[-1].split("/", 1)[1] if "//" in first and "/" in first.split("//", 1)[-1] else first
-			frappe.get_doc({
+			vstatus = f.get("vendor_status") or "Vulnerable"
+			if vstatus not in VENDOR_STATUSES:
+				vstatus = "Vulnerable"
+			status = _status_on_import(vstatus)
+			doc = frappe.get_doc({
 				"doctype": "VAPT Finding",
 				"assessment": assessment,
 				"vendor_finding_id": f["vendor_id"],
@@ -648,16 +671,27 @@ def import_report(file_url, application, finding_types=None):
 				"difficulty": f["difficulty"] or None,
 				"description": f["description"],
 				"recommendation": f["recommendation"],
-				"vendor_status": "Vulnerable",
-				"status": "Open",
+				"vendor_status": vstatus,
+				"status": status,
 				"date_identified": header["report_date"],
-				"instances": [{"url": i["url"], "parameter": i["parameter"], "instance_status": "Vulnerable"} for i in f["instances"]],
+				"instances": [
+					{
+						"url": i["url"], "parameter": i["parameter"],
+						"instance_status": i.get("status") if i.get("status") in VENDOR_STATUSES else "Vulnerable",
+					}
+					for i in f["instances"]
+				],
 				"references": [{"reference_type": r["type"], "reference_id": r["id"], "description": r["description"]} for r in f["references"]],
-			}).insert(ignore_permissions=True)
+			})
+			if vstatus != "Vulnerable":
+				doc.log("Imported", None, status, _("Imported from the report. The vendor lists this finding as {0}.").format(vstatus))
+			doc.insert(ignore_permissions=True)
 			created += 1
 	except Exception:
 		frappe.db.rollback()
 		raise
+	finally:
+		frappe.flags.in_import = prior_import_flag
 	return {"assessment": assessment, "created": created, "skipped": skipped}
 
 

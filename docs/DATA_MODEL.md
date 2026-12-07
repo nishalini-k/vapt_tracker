@@ -43,3 +43,9 @@ Vapt Finding has four extra fields in the Remediation tab: `justification_catego
 - Repeat imports are skipped: an assessment is matched by (application, report date) and a finding by (assessment, vendor finding ID).
 - The importer cannot create applications; pick an existing one. Install `poppler-utils` on the server for the best PDF text extraction.
 - API: `preview_report`, `import_report`, `get_reports`, `get_report` in `vapt_tracker/api.py`; parser in `vapt_tracker/report_parser.py`.
+
+### Report layouts the importer reads
+- **Older template** (numbered findings, "Proof-Of-Concept", Responsibility/Difficulty).
+- **Newer "Export ID" layout** (`#912072 HIGH VULNERABLE` headers, Remediation owner, Effort, per-URL status). The importer detects which one a PDF uses.
+- In the newer layout each finding keeps the vendor's own status (Vulnerable, Confirmed Fixed, Fixed, Accepted Risk), and so does each affected URL. Tracker status on import: Vulnerable and Accepted Risk start as Open; Fixed starts as Moved to revalidation; Confirmed Fixed starts as Closed when a coordinator imports and as Addressed when an engineer does.
+- Added vocabulary: cause "Brute Force Susceptibility", impacts "Access Compromised" and "Database Compromise", responsibility "System Administrator" (run `bench migrate`). The vendor's "Patch Management" is stored as "Insufficient Patch Management".

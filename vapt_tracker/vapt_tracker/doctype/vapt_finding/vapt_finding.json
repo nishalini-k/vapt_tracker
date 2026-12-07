@@ -226,20 +226,20 @@
    "fieldname": "cause",
    "fieldtype": "Select",
    "label": "Cause",
-   "options": "Insufficient Authorization\nInsufficient Patch Management\nInsufficient Encryption\nInsufficient Input Validation\nInsecure Configuration\nInsufficient Transport Layer Protection\nInsecure Coding\nDesign and Logic Flaw\nApplication Misconfiguration\nOther",
+   "options": "Insufficient Authorization\nInsufficient Patch Management\nInsufficient Encryption\nInsufficient Input Validation\nInsecure Configuration\nInsufficient Transport Layer Protection\nInsecure Coding\nDesign and Logic Flaw\nApplication Misconfiguration\nBrute Force Susceptibility\nOther",
    "in_standard_filter": 1
   },
   {
    "fieldname": "impact",
    "fieldtype": "Select",
    "label": "Impact",
-   "options": "Integrity Compromise\nInformation Disclosure\nUser Account Compromise\nApplication Process Bypass\nApplication Compromise\nEncryption Compromise\nDenial Of Service\nOther"
+   "options": "Integrity Compromise\nInformation Disclosure\nUser Account Compromise\nApplication Process Bypass\nApplication Compromise\nEncryption Compromise\nDenial Of Service\nAccess Compromised\nDatabase Compromise\nOther"
   },
   {
    "fieldname": "responsibility",
    "fieldtype": "Select",
    "label": "Responsibility",
-   "options": "Developer\nNetwork Administrator\nDatabase Administrator\nOther",
+   "options": "Developer\nNetwork Administrator\nDatabase Administrator\nSystem Administrator\nOther",
    "default": "Developer"
   },
   {

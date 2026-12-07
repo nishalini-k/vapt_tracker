@@ -76,6 +76,7 @@ CAUSES = (
 	"Insecure Coding",
 	"Design and Logic Flaw",
 	"Application Misconfiguration",
+	"Brute Force Susceptibility",
 	"Other",
 )
 IMPACTS = (
@@ -86,9 +87,11 @@ IMPACTS = (
 	"Application Compromise",
 	"Encryption Compromise",
 	"Denial Of Service",
+	"Access Compromised",
+	"Database Compromise",
 	"Other",
 )
-RESPONSIBILITIES = ("Developer", "Network Administrator", "Database Administrator", "Other")
+RESPONSIBILITIES = ("Developer", "Network Administrator", "Database Administrator", "System Administrator", "Other")
 DIFFICULTIES = ("Easy", "Medium", "Difficult")
 
 DEFAULT_TARGET_DAYS = {

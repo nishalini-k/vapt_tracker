@@ -1401,19 +1401,23 @@ function renderImport() {
   }
   var p = s.preview, h = p.header, a = p.assessment, dup = p.duplicates;
   var warn = p.warnings.length ? '<div class="imp-notice" role="alert"><strong>Check these before importing</strong><ul>' + p.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>' : '';
+  var fixedN = p.findings.filter(function (f) { return f.vendor_status && f.vendor_status !== 'Vulnerable'; }).length;
+  var retestMsg = fixedN ? '<div class="imp-notice">The vendor lists ' + plural(fixedN, 'finding') + ' as fixed or accepted in this report. They are imported with that status. ' +
+    (ME.role === 'VAPT Coordinator' ? 'Confirmed fixes start as Closed.' : 'Confirmed fixes start as Addressed, and a coordinator closes them.') + '</div>' : '';
   var dupMsg = dup.assessment ? '<div class="imp-notice">A report for this application dated ' + fmt(h.report_date) + ' is already imported (' + esc(dup.assessment) + '). ' +
     (dup.findings ? plural(dup.findings, 'finding') + ' from it already exist and will be skipped.' : 'Any findings not yet saved will be added to it.') + '</div>' : '';
   var appSel = '<div class="field"><label for="impApp">Import into application</label><select class="input" id="impApp" aria-describedby="impErr">' + opt('', p.matchedApplication ? 'Choose application' : 'Choose application (no match for “' + (h.application || '') + '”)', !p.matchedApplication) +
     p.applications.map(function (x) { return opt(x.id, x.name, x.id === p.matchedApplication); }).join('') + '</select>' +
     (p.applications.length ? '' : '<p class="hint">You do not have an application to import into. Ask a coordinator.</p>') + '</div>';
-  importDlg.innerHTML = impShell('<form id="impConfirm" novalidate>' + warn + dupMsg +
+  importDlg.innerHTML = impShell('<form id="impConfirm" novalidate>' + warn + retestMsg + dupMsg +
     '<dl class="imp-grid"><div><dt>Application</dt><dd>' + esc(h.application || '–') + '</dd></div><div><dt>Vendor</dt><dd>' + esc(h.vendor || '–') + (h.vendor && !p.vendorExists ? ' (will be added)' : '') + '</dd></div>' +
     '<div><dt>Report date</dt><dd>' + fmt(h.report_date) + '</dd></div><div><dt>Test period</dt><dd>' + (a.start_date ? fmt(a.start_date) + ' to ' + fmt(a.completion_date) : '–') + '</dd></div>' +
     '<div><dt>Type</dt><dd>' + esc(a.assessment_type || '–') + '</dd></div><div><dt>Findings</dt><dd>' + p.findings.length + '</dd></div></dl>' + appSel +
     '<p class="hint" style="margin:0 0 6px">Check each finding. Set the type to Server for server-level findings (the team that owns it depends on this).</p>' +
-    '<div class="imp-list" tabindex="0" role="region" aria-label="Findings found in the report"><table><thead><tr><th scope="col">ID</th><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Type</th></tr></thead><tbody>' +
+    '<div class="imp-list" tabindex="0" role="region" aria-label="Findings found in the report"><table><thead><tr><th scope="col">ID</th><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">In report</th><th scope="col">Starts as</th><th scope="col">Type</th></tr></thead><tbody>' +
     p.findings.map(function (f) {
       return '<tr><td class="nowrap">' + esc(f.vendor_id) + '</td><td style="white-space:normal">' + esc(f.title) + '</td><td class="nowrap">' + sevDot(f.severity) + '</td>' +
+        '<td class="nowrap">' + esc(f.vendor_status || 'Vulnerable') + '</td><td class="nowrap">' + esc(f.tracker_status || 'Open') + '</td>' +
         '<td><label class="sr-only" for="impT-' + esc(f.vendor_id) + '">Type of ' + esc(f.title) + '</label><select class="input imp-type" id="impT-' + esc(f.vendor_id) + '" data-id="' + esc(f.vendor_id) + '"><option' + (f.finding_type === 'Application' ? ' selected' : '') + '>Application</option><option' + (f.finding_type === 'Server' ? ' selected' : '') + '>Server</option></select></td></tr>';
     }).join('') + '</tbody></table></div>' + err +
     '<div class="dlg-actions"><button type="button" class="btn btn-ghost" id="impBack">Choose another file</button><button type="submit" class="btn btn-primary"' + (s.busy || !p.ok ? ' disabled' : '') + '>' + (s.busy ? 'Importing…' : 'Import ' + plural(p.findings.length, 'finding')) + '</button></div></form>');
