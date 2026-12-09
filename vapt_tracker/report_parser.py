@@ -13,6 +13,7 @@ the tracker shows a preview for the person to check before anything is saved.
 import re
 import shutil
 import subprocess
+from collections import Counter
 
 SEVERITY_WORDS = ("Critical", "High", "Medium", "Low", "Informational")
 RISK_LINE = re.compile(r"^(Critical|High|Medium|Low|Informational) Risk( Vulnerable)?$")
@@ -124,9 +125,16 @@ def _timeline(text):
 
 
 def _assessment_type(text):
-	m = re.search(r"\b(Grey|Black|White)-Box (Web Application|Mobile Application)", text)
-	return "%s-Box %s" % (m.group(1), m.group(2)) if m and m.group(2) == "Web Application" else (
-		"Mobile Application" if m else "")
+	m = re.search(r"\b(Gr[ae]y|Black|White)-Box (Web Application|Mobile Application)", text, re.I)
+	if not m:
+		return ""
+	if m.group(2).lower() == "web application":
+		return "%s-Box Web Application" % _box(m.group(1))
+	return "Mobile Application"
+
+
+def _box(word):
+	return "Grey" if word.lower() in ("gray", "grey") else word.title()
 
 
 # ---------------------------------------------------------------- findings
@@ -391,7 +399,7 @@ V2_STATUS = {"VULNERABLE": "Vulnerable", "CONFIRMEDFIX": "Confirmed Fixed", "FIX
              "FIXED": "Fixed", "ACCEPTEDRISK": "Accepted Risk"}
 V2_HEAD_JOINED = re.compile(r"^(CRITICAL|HIGH|MEDIUM|LOW|INFORMATIONAL)(VULNERABLE|CONFIRMEDFIX|FIXED-NOTYETVERIFIED|ACCEPTEDRISK)$")
 V2_NOISE = (
-	re.compile(r"^GREY-BOX WEB APPLICATION PENETRATION TESTING\s+[—-]"),
+	re.compile(r"^(GREY|GRAY|BLACK|WHITE)\s*-\s*BOX\s+(WEB|MOBILE)\s+APPLICATION\s+PENETRATION\s+TESTING\s*[—–-]", re.I),
 	re.compile(r"^Confidential\s+·\s+Page \d+ of \d+$"),
 	re.compile(r"^SB-[A-Z0-9]{3,}-[A-Z0-9]{3,}$"),
 	re.compile(r"^Export ID\b"),
@@ -424,13 +432,15 @@ def _v2_date(s):
 
 
 def _v2_clean(text):
-	out = []
-	for raw in text.replace("\r", "").split("\n"):
-		l = re.sub(r"[ \t ]+", " ", raw).strip()
-		if not l or any(p.match(l) for p in V2_NOISE):
-			continue
-		out.append(l)
-	return out
+	lines = [re.sub(r"\s+", " ", raw).strip() for raw in text.replace("\r", "").split("\n")]
+	repeated_headers = Counter(
+		line for line in lines if len(line) < 200 and "PENETRATION TESTING" in line.upper()
+	)
+	return [
+		line for line in lines
+		if line and not any(pattern.match(line) for pattern in V2_NOISE)
+		and repeated_headers.get(line, 0) < 3
+	]
 
 
 def _v2_header(L, text, warnings):
@@ -471,8 +481,8 @@ def _v2_header(L, text, warnings):
 		if re.match(r"^Application [\w.-]+\.[a-z]{2,}$", l):
 			asset = l.split(" ", 1)[1]
 			break
-	m = re.search(r"(Grey|Black|White)-Box(WebApplication|MobileApplication)", _ns(text), re.I)
-	atype = "%s-Box Web Application" % m.group(1).title() if m and m.group(2).lower() == "webapplication" else (
+	m = re.search(r"(Gr[ae]y|Black|White)-Box(WebApplication|MobileApplication)", _ns(text), re.I)
+	atype = "%s-Box Web Application" % _box(m.group(1)) if m and m.group(2).lower() == "webapplication" else (
 		"Mobile Application" if m else "")
 	return dict(application=app, customer=customer, created_by="", approved_by="", report_date=report_date,
 	            vendor=vendor, address=", ".join(address), report_id=report_id, asset=asset), start, end, atype
@@ -575,10 +585,14 @@ def _v2_instances(lines, status_default):
 				flush()
 			continue
 		flush()
-		if l.lower().startswith("http") or not entries:
+		if not l:
+			continue
+		if l.lower().startswith("http"):
 			entries.append([l, None])
-		else:
-			entries[-1][0] += " " + l
+		elif entries and (
+			" " not in l or l.startswith("(") or re.fullmatch(r"\S+\s+\(.*\)", l)
+		):
+			entries[-1][0] += (" " if l.startswith("(") else "") + l
 	flush()
 	rows = []
 	for raw, _x in entries:

@@ -543,6 +543,26 @@ def _status_on_import(vendor_status):
 	return "Open"
 
 
+def _length_warnings(findings, limit=140):
+	warnings = []
+	for finding in findings:
+		finding_id = str(finding.get("vendor_id") or finding.get("id") or "")
+		if finding_id and not finding_id.startswith("#"):
+			finding_id = "#" + finding_id
+		for row, instance in enumerate(finding.get("instances") or [], 1):
+			for field, label in (("url", "URL"), ("parameter", "parameter")):
+				value = instance.get(field) or ""
+				if not isinstance(value, str):
+					value = str(value)
+				if len(value) > limit:
+					warnings.append(
+						"Finding {0}, instance row {1}, {2}: {3} characters, limit {4} ({5})".format(
+							finding_id, row, label, len(value), limit, value
+						)
+					)
+	return warnings
+
+
 @frappe.whitelist()
 def preview_report(file_url):
 	"""Read an uploaded report and show what would be imported. Saves nothing."""
@@ -570,7 +590,7 @@ def preview_report(file_url):
 		"ok": parsed["ok"],
 		"header": header,
 		"assessment": parsed["assessment"],
-		"warnings": parsed["warnings"],
+		"warnings": list(parsed["warnings"]) + _length_warnings(parsed["findings"]),
 		"findings": [
 			{
 				"vendor_id": f["vendor_id"], "title": f["title"], "severity": f["severity"],
