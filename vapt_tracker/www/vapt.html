@@ -56,6 +56,7 @@ html[data-palette="dark"]{
 /* ===================== Base ===================== */
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0}
+:root{--col:clamp(1280px,70vw,2000px)}  /* width of the centred content column: 1280px up to ~1830px screens, wider when zoomed out */
 body{
   font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   font-size:14px; line-height:1.5; color:var(--text); background:var(--bg);
@@ -127,12 +128,12 @@ textarea.input{min-height:72px;resize:vertical}
 .main{min-width:0;display:flex;flex-direction:column}
 .topbar{
   display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;
-  padding:10px max(24px,env(safe-area-inset-right)) 10px 24px;border-bottom:1px solid var(--line);background:var(--surface);
+  padding:10px max(24px,env(safe-area-inset-right),calc((100% - var(--col)) / 2 + 24px)) 10px max(24px,calc((100% - var(--col)) / 2 + 24px));border-bottom:1px solid var(--line);background:var(--surface);
 }
 .signout-btn{display:none}
 .theme-btn{display:inline-flex;align-items:center;gap:8px}
 .theme-btn svg{width:16px;height:16px;flex:none}
-.content{padding:24px max(24px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) 24px;max-width:1280px;width:100%}
+.content{padding:24px max(24px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) 24px;max-width:var(--col);width:100%;margin-inline:auto}
 .content:focus{outline:none}
 .view-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 .view-head h1{font-size:24px;letter-spacing:-.01em}
@@ -150,7 +151,7 @@ textarea.input{min-height:72px;resize:vertical}
 
 /* KPIs: one ruled line, six measures */
 .kl{margin:0 0 18px;background:var(--surface);border:1px solid var(--line);border-top:2px solid var(--text);border-radius:var(--radius);overflow-x:auto;-webkit-overflow-scrolling:touch}
-.kl-row{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));min-width:900px;margin:0;padding:0;list-style:none}
+.kl-row{display:grid;grid-template-columns:repeat(6,minmax(124px,1fr));min-width:760px;margin:0;padding:0;list-style:none}
 .kl-cell{display:flex;flex-direction:column;gap:6px;padding:16px 18px 18px;border-left:1px solid var(--line);min-width:0}
 .kl-cell:first-child{border-left:0;background:var(--surface-2)}
 .kl-label{font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);line-height:1.3;min-height:30px}
@@ -329,7 +330,7 @@ fieldset.field legend{padding:0;margin-bottom:6px}
 /* ===================== Responsive ===================== */
 @media (max-width:1100px){ .dlg-grid{grid-template-columns:1fr} }
 @media (max-width:980px){ .grid-2{grid-template-columns:1fr} .cloud-cards{grid-template-columns:1fr} }
-@media (max-width:900px){
+@media (max-width:1000px){
   .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
   .sidebar{
     position:sticky;top:0;z-index:10;height:auto;flex-direction:row;align-items:center;gap:10px;overflow:visible;
@@ -348,6 +349,7 @@ fieldset.field legend{padding:0;margin-bottom:6px}
   .content{padding:18px max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
   .filters .field{max-width:none}
 }
+@media (min-width:561px) and (max-width:1000px){ .nav{flex-wrap:wrap;overflow-x:visible} }
 @media (max-width:560px){
   .nav a{gap:6px;font-size:13px}
   .nav a svg{display:none}
@@ -367,7 +369,7 @@ fieldset.field legend{padding:0;margin-bottom:6px}
 /* Summary page */
 :root{--sv-high:#C0332B;--sv-medium:#D9971A;--sv-low:#5E8F73;--sv-info:#6F8FB8}
 html[data-palette="dark"]{--sv-high:#E2685F;--sv-medium:#E6A93A;--sv-low:#7FB394;--sv-info:#8BA9D1}
-.kl-row.four{grid-template-columns:repeat(4,minmax(150px,1fr));min-width:640px}
+.kl-row.four{grid-template-columns:repeat(4,minmax(124px,1fr));min-width:540px}
 .sum-sec{margin:0 0 18px}
 .sum-sec > h2,.sum-head h2{font-size:15px;margin:0 0 4px}
 .sum-sub{font-size:12.5px;color:var(--muted);margin:0 0 12px}
