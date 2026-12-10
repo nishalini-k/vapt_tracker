@@ -423,6 +423,11 @@ th[aria-sort="ascending"] .arr,th[aria-sort="descending"] .arr{opacity:1;color:v
 .det-table .title-cell{min-width:170px;white-space:normal}
 .pager{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 18px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 .pager .grow{margin-right:auto}
+.dpd-chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 14px}
+.dpd-chips .btn{border-radius:999px}
+.dpd-chips .btn strong{margin-left:4px}
+.dpd-sortlab{margin-left:auto;font-weight:600;font-size:13px}
+.dpd-sort{width:auto;min-width:min(230px,100%)}
 @media (max-width:1100px){.sum-grid3{grid-template-columns:1fr}.det-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.det-filters{grid-template-columns:1fr}}
 
@@ -1083,9 +1088,17 @@ function updatePreview() {
 var SEV_CLASS = { High:'sv-high', Medium:'sv-medium', Low:'sv-low', Info:'sv-info' };
 var DASH_EN = '<span class="dash" aria-label="none">–</span>';
 var PAGE_SIZE = 25;
+var DPD_BUCKETS = [
+  ['overdue', 'Overdue'],
+  ['1-30', '1–30 days'],
+  ['31-60', '31–60 days'],
+  ['61-90', '61–90 days'],
+  ['90+', '90+ days']
+];
 var CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 function sumDefaults() { return { application:'All', type:'All', title:'All', severity:'All', status:'All', reported:'All', aging:'>180D' }; }
-state.sum = { det: sumDefaults(), page: 1, rev: { key:'total', dir:-1 }, age: { key:'application', dir:1 }, closed: {}, data: null };
+function dpdDefaults() { return { application:'All', severity:'All', team:'All', status:'Not closed', bucket:'overdue', order:'desc', page:1 }; }
+state.sum = { det: sumDefaults(), dpd: dpdDefaults(), page: 1, rev: { key:'total', dir:-1 }, age: { key:'application', dir:1 }, closed: {}, data: null };
 
 function sumFindings() {
   var d = state.dash;
@@ -1229,6 +1242,96 @@ function sumDetails(D) {
     '<button type="button" class="btn btn-ghost btn-sm" id="detExport"' + (rows.length ? '' : ' disabled') + '>Export CSV</button></div>' + table + pager + '</section>';
 }
 
+/* ---- Findings by Aging Past Target: open findings by days past their target date ---- */
+function dpdOf(f) { return f.target ? Math.max(0, diffDays(AS_OF, f.target)) : null; }
+function dpdBucketOf(f) {
+  if (!isOpen(f)) return '';
+  var n = dpdOf(f);
+  if (!n) return 'notdue';
+  return n > 90 ? '90+' : n > 60 ? '61-90' : n > 30 ? '31-60' : '1-30';
+}
+function dpdBase() {
+  var q = state.sum.dpd;
+  return sumFindings().filter(function (f) {
+    if (q.application !== 'All' && f.app !== q.application) return false;
+    if (q.severity !== 'All' && f.sev !== q.severity) return false;
+    if (q.team !== 'All' && f.team !== q.team) return false;
+    if (q.status === 'Not closed' ? isClosed(f) : f.status !== q.status) return false;
+    return true;
+  });
+}
+function dpdMatches(f, bucket) { var b = dpdBucketOf(f); return bucket === 'overdue' ? (b !== '' && b !== 'notdue') : b === bucket; }
+function dpdRows(base) {
+  var q = state.sum.dpd, dir = q.order === 'asc' ? 1 : -1;
+  return base.filter(function (f) { return dpdMatches(f, q.bucket); }).sort(function (a, b) {
+    var x = dpdOf(a), y = dpdOf(b);
+    if (x === null && y !== null) return 1;
+    if (y === null && x !== null) return -1;
+    return (x === y ? 0 : (x < y ? -1 : 1) * dir) || cmp(a.id, b.id, 1);
+  });
+}
+function sumDpd() {
+  var q = state.sum.dpd, base = dpdBase(), rows = dpdRows(base);
+  var pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  if (q.page > pages) q.page = pages;
+  var from = (q.page - 1) * PAGE_SIZE, slice = rows.slice(from, from + PAGE_SIZE);
+  var chips = '<div class="dpd-chips" role="group" aria-label="Days past target range">' + DPD_BUCKETS.map(function (b) {
+    var n = base.filter(function (f) { return dpdMatches(f, b[0]); }).length;
+    return '<button type="button" class="btn btn-sm ' + (q.bucket === b[0] ? 'btn-primary' : 'btn-ghost') + '" data-dpd-bucket="' + b[0] + '" aria-pressed="' + (q.bucket === b[0]) + '">' + esc(b[1]) + '<strong>' + n + '</strong></button>';
+  }).join('') + '</div>';
+  var appItems = APPS.map(function (a) { return [a.id, a.name]; });
+  function pair(a) { return a.map(function (x) { return [x, x]; }); }
+  var filters = '<form class="det-filters" aria-label="Aging past target filters" onsubmit="return false">' +
+    sel('dpApp', 'Application Name', 'All', appItems, q.application) +
+    sel('dpSev', 'Severity', 'All', pair(SEVS), q.severity) +
+    sel('dpTeam', 'Responsible team', 'All', pair(TEAMS), q.team) +
+    '<div class="field"><label for="dpStatus">Status</label><select class="input" id="dpStatus">' + opt('Not closed', 'Not closed (all open)', q.status === 'Not closed') +
+      STATUSES.filter(function (x) { return x !== 'Closed'; }).map(function (x) { return opt(x, x, q.status === x); }).join('') + '</select></div>' +
+  '</form>';
+  var th = function (h) { return '<th scope="col" style="padding:0"><span class="th-static" style="display:block">' + h + '</span></th>'; };
+  var head = ['Finding ID', 'Application Name', 'Vulnerability Name', 'Severity', 'Responsible team', 'Target date'].map(th).join('') +
+    '<th scope="col" aria-sort="' + (q.order === 'asc' ? 'ascending' : 'descending') + '" style="padding:0"><button type="button" class="th-btn" data-dpd-order="1" style="padding:9px 14px">Days past target<span class="arr" aria-hidden="true">' + (q.order === 'asc' ? '▲' : '▼') + '</span></button></th>' + th('Status');
+  var body = slice.length ? slice.map(function (f) {
+    var n = dpdOf(f);
+    return '<tr class="clickable" tabindex="0" data-open="' + esc(f.id) + '" aria-label="' + esc(f.id + ', ' + f.title + ', ' + (n === null ? 'no target date' : n + ' days past target')) + '">' +
+      '<td class="nowrap">' + esc(f.id) + '</td><td>' + esc(appById(f.app).name) + '</td><td class="title-cell">' + esc(f.title) + '</td>' +
+      '<td class="nowrap">' + sevDot(f.sev) + '</td><td>' + esc(f.team || '') + '</td><td class="nowrap">' + (f.target ? fmt(f.target) : DASH_EN) + '</td>' +
+      '<td class="num">' + (n === null ? DASH_EN : n > 60 ? '<span class="overdue"><strong>' + n + '</strong></span>' : '<strong>' + n + '</strong>') + '</td>' +
+      '<td class="nowrap">' + esc(f.status) + '</td></tr>';
+  }).join('') : '<tr><td colspan="8" class="empty">No findings in this range. Choose another range, or press Clear filters.</td></tr>';
+  var pager = '<div class="pager"><span class="grow">' + (rows.length ? 'Showing ' + (from + 1) + '–' + (from + slice.length) + ' of ' + rows.length : '') + '</span>' +
+    '<button type="button" class="btn btn-ghost btn-sm" data-dpd-page="-1"' + (q.page <= 1 ? ' disabled' : '') + '>Previous</button>' +
+    '<span>Page ' + q.page + ' of ' + pages + '</span>' +
+    '<button type="button" class="btn btn-ghost btn-sm" data-dpd-page="1"' + (q.page >= pages ? ' disabled' : '') + '>Next</button></div>';
+  return '<section class="tbl-card" id="dpdCard" aria-labelledby="hDpd"><div class="sum-head"><h2 id="hDpd" tabindex="-1">Findings by Aging Past Target</h2>' +
+    '<p class="sum-sub" style="margin:0">Open findings whose target date has passed. Days past target is the as-of date minus the target date. Use Sort to put the longest or the shortest first.</p></div>' +
+    chips + filters +
+    '<div class="det-bar"><span class="det-count" id="dpdCount" aria-live="polite">' + plural(rows.length, 'finding') + '</span>' +
+    '<label class="dpd-sortlab" for="dpOrder">Sort by days past target</label>' +
+    '<select class="input dpd-sort" id="dpOrder">' + opt('desc', 'Highest first (descending)', q.order === 'desc') + opt('asc', 'Lowest first (ascending)', q.order === 'asc') + '</select>' +
+    '<button type="button" class="btn btn-ghost btn-sm" id="dpdClear">Clear filters</button>' +
+    '<button type="button" class="btn btn-ghost btn-sm" id="dpdExport"' + (rows.length ? '' : ' disabled') + '>Export CSV</button></div>' +
+    '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Findings by aging past target table"><table class="sum-table det-table"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>' + pager + '</section>';
+}
+function refreshDpd() {
+  var old = document.getElementById('dpdCard'); if (!old) return;
+  var act = document.activeElement && document.activeElement.id;
+  var key = document.activeElement && document.activeElement.getAttribute && (document.activeElement.getAttribute('data-dpd-bucket') || (document.activeElement.hasAttribute('data-dpd-order') ? '#order' : null));
+  var tmp = document.createElement('div'); tmp.innerHTML = sumDpd();
+  old.parentNode.replaceChild(tmp.firstChild, old);
+  var el = act && document.getElementById(act);
+  if (!el && key) el = key === '#order' ? view.querySelector('[data-dpd-order]') : view.querySelector('[data-dpd-bucket="' + key + '"]');
+  if (el && !el.disabled) el.focus();
+}
+function dpdCsv(rows) {
+  function q(v) { v = String(v == null ? '' : v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  var head = ['Finding ID', 'Application', 'Vulnerability', 'Severity', 'Responsible team', 'Target date', 'Days past target', 'Status'];
+  return [head.map(q).join(',')].concat(rows.map(function (f) {
+    var n = dpdOf(f);
+    return [f.id, appById(f.app).name, f.title, f.sev, f.team || '', f.target || '', n === null ? '' : n, f.status].map(q).join(',');
+  })).join('\r\n');
+}
+
 function renderSumBody() {
   var host = document.getElementById('sumBody'); if (!host) return;
   var D = sumBuild();
@@ -1239,7 +1342,7 @@ function renderSumBody() {
       sumChart('cOpen', 'Open Vulnerability Summary', 'Findings not yet closed', D.openBySeverity) +
       sumChart('cAged', 'Aged Vulnerabilities', 'Open and older than 90 days', D.agedBySeverity) +
     '</div><p class="hint" style="margin:-8px 0 18px">Critical findings are counted with High. Click a bar to list those findings in the details table below.</p>' +
-    '<div class="sum-tables">' + sumRevTable(D) + sumAgeTable(D) + '</div>' + sumDetails(D);
+    '<div class="sum-tables">' + sumRevTable(D) + sumAgeTable(D) + '</div>' + sumDpd() + sumDetails(D);
 }
 function refreshDetails() {
   var D = state.sum.data; if (!D) return;
@@ -1250,17 +1353,34 @@ function refreshDetails() {
   if (act) { var el = document.getElementById(act); if (el && !el.disabled) el.focus(); }
 }
 
+var DPD_IDS = { dpApp:'application', dpSev:'severity', dpTeam:'team', dpStatus:'status', dpOrder:'order' };
 var DET_IDS = { dtApp:'application', dtType:'type', dtTitle:'title', dtSev:'severity', dtStatus:'status', dtRep:'reported', dtAge:'aging' };
 view.addEventListener('change', function (e) {
   var id = e.target.id;
   if (id === 'sfApp' || id === 'sfTeam' || id === 'sfSev') {
     var d = state.dash, v = e.target.value;
     if (id === 'sfApp') d.app = v; else if (id === 'sfTeam') d.team = v; else d.sev = v;
-    state.sum.page = 1; renderSumBody(); return;
+    state.sum.page = 1; state.sum.dpd.page = 1; renderSumBody(); return;
   }
-  if (DET_IDS[id]) { state.sum.det[DET_IDS[id]] = e.target.value; state.sum.page = 1; refreshDetails(); }
+  if (DET_IDS[id]) { state.sum.det[DET_IDS[id]] = e.target.value; state.sum.page = 1; refreshDetails(); return; }
+  if (DPD_IDS[id]) { state.sum.dpd[DPD_IDS[id]] = e.target.value; state.sum.dpd.page = 1; refreshDpd(); }
 });
 view.addEventListener('click', function (e) {
+  var db = e.target.closest('[data-dpd-bucket]');
+  if (db) { state.sum.dpd.bucket = db.getAttribute('data-dpd-bucket'); state.sum.dpd.page = 1; refreshDpd(); return; }
+  if (e.target.closest('[data-dpd-order]')) { state.sum.dpd.order = state.sum.dpd.order === 'asc' ? 'desc' : 'asc'; refreshDpd(); return; }
+  var dpg = e.target.closest('[data-dpd-page]');
+  if (dpg) { state.sum.dpd.page += +dpg.getAttribute('data-dpd-page'); refreshDpd(); return; }
+  if (e.target.closest('#dpdClear')) { state.sum.dpd = dpdDefaults(); refreshDpd(); var c0 = document.getElementById('dpApp'); if (c0) c0.focus(); return; }
+  if (e.target.closest('#dpdExport')) {
+    var drows = dpdRows(dpdBase());
+    var dblob = new Blob(['\ufeff' + dpdCsv(drows)], { type:'text/csv;charset=utf-8' });
+    var da = document.createElement('a'); da.href = URL.createObjectURL(dblob);
+    da.download = 'vapt-aging-past-target-' + AS_OF + '.csv'; document.body.appendChild(da); da.click();
+    setTimeout(function () { URL.revokeObjectURL(da.href); da.remove(); }, 500);
+    toast('Exported ' + plural(drows.length, 'finding') + '.');
+    return;
+  }
   var bar = e.target.closest('.hbar');
   if (bar) {
     var det = state.sum.det, chart = bar.getAttribute('data-chart');
