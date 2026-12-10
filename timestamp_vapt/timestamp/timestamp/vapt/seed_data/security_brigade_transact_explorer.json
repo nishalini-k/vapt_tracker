@@ -1,0 +1,783 @@
+{
+ "vendor": {
+  "vendor_name": "Security Brigade Infosec Private Limited",
+  "contact_person": "Sivasankaran B",
+  "email": "siva@securitybrigade.com",
+  "address": "A 2604, Lodha Adrina, Lodha Park, Opp. Hard Rock Cafe, Pandurang Budhkar Marg, Worli, Mumbai - 400013, Maharashtra, India"
+ },
+ "application": {
+  "application_name": "Transact Explorer",
+  "application_id": "APP-001",
+  "criticality": "High",
+  "cloud_owns_application_findings": 1,
+  "description": "Internal Temenos Transact web application used to manage loans. Tested user roles: Central Ops, Accounts, Treasury and Admin.",
+  "urls": [
+   {
+    "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+    "description": "Remote Gray Box Web Application Penetration Testing"
+   },
+   {
+    "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser",
+    "description": "Underlying API"
+   }
+  ]
+ },
+ "assessment": {
+  "assessment_type": "Grey-Box Web Application",
+  "status": "Report Received",
+  "start_date": "2025-12-10",
+  "completion_date": "2026-01-30",
+  "report_date": "2026-01-29",
+  "created_by_consultant": "Sivasankaran B",
+  "approved_by_consultant": "Purva Sharma",
+  "scope_notes": "Grey-box web application penetration test of Transact Explorer for Svatantra Microfin Pvt Ltd, per ISSAF, OWASP Top 10 2013/2017/2021 and SANS Top 25. Roles tested: Central Ops (manual and automated), Accounts, Treasury, Admin (automated). Exceptions: server access logs were not provided; Customer 360 View > Enquire KYC Details and Loan Management > Loan Customer Details modules were not working during the test.",
+  "remarks": "Loaded from the Security Brigade report dated 2026-01-29."
+ },
+ "findings": [
+  {
+   "vendor_id": "SB-01",
+   "title": "Improper Authorization Allowing Low-Privilege User To Modify Restricted Parameters",
+   "severity": "High",
+   "cvss_score": 7.3,
+   "cvss_vector": "CVSS:3.1/AV:A/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N",
+   "impact": "Integrity Compromise",
+   "cause": "Insufficient Authorization",
+   "responsibility": "Developer",
+   "difficulty": "Medium",
+   "description": "Improper authorization occurs when an application fails to validate user permissions on the server side, allowing restricted parameters to be modified by unauthorized accounts. This vulnerability typically arises when developers rely on UI-level restrictions - such as hiding buttons or menus - rather than enforcing robust business logic controls at the API or database level. Consequently, an attacker can bypass the interface and manipulate backend requests directly to perform restricted actions. In this case, the application defines multiple user roles, and the least-privileged role does not have any UI options or authorized functionality to update Centre details. However, this role is permitted to access the Temporary/Permanent Meeting Change and Meeting frequency Change functionality. By intercepting and modifying the backend request during transaction validation and altering centre-related parameters, the low-privileged user is able to update Centre details successfully, thereby gaining the capabilities of a higher-privileged role. Step 2: We had entered a valid centre id and proceeded with the next step. Step 3: Without making any changes, we committed the deal while intercepting the request with our proxy. Step 4: We modified the parameter value from “POC for PE” to “POC for PE changed” and sent the intercepted request. Original Request: Modified request: Step 5: As can be seen below, we observed that the Centre details were updated successfully, despite the user lacking update privileges.",
+   "recommendation": "1. Enforce server-side role-based authorization for all Centre update operations. 2. Ensure the Meeting Change functionality cannot modify Centre data unless explicitly permitted. 3. Do not rely on UI-level restrictions to enforce privilege boundaries. 4. Validate user privileges during transaction validation on the backend.",
+   "instances": [
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/transactionRequests/",
+     "parameter": "MCB.GROUP,SV.TEMP.MEET.DT.CHG.CTR"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/transactionRequests/",
+     "parameter": "MCB.GROUP,SV.PRMNT.MEET.DT.CHG.CTR"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/transactionRequests/",
+     "parameter": "MCB.GROUP,SV.MEET.FREQ.CHG.CTR"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Centre Meeting Update Menu >> Temporary Meeting Change"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Centre Meeting Update Menu >> Permanent Meeting Change"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Centre Meeting Update Menu >> Meeting frequency Change"
+    }
+   ],
+   "references": [
+    {
+     "t": "CWE",
+     "id": "CWE-269",
+     "d": "Improper Privilege Management"
+    },
+    {
+     "t": "CWE",
+     "id": "CWE-285",
+     "d": "Improper Authorization"
+    },
+    {
+     "t": "Document",
+     "id": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+     "d": ""
+    }
+   ]
+  },
+  {
+   "vendor_id": "SB-02",
+   "title": "Angular Is End Of Life",
+   "severity": "High",
+   "cvss_score": 7.1,
+   "cvss_vector": "CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:N",
+   "impact": "Information Disclosure",
+   "cause": "Insufficient Patch Management",
+   "responsibility": "Developer",
+   "difficulty": "Medium",
+   "description": "Angular is a Google-led, open-source development platform and framework used to build sophisticated single-page applications (SPAs). It is built on TypeScript, a superset of JavaScript that adds static typing and modern features to the language. The vulnerable version of Angular: 15.2.10 - End of Life The stable version of Angular: 21.0.0",
+   "recommendation": "It is recommended to update Angular to the latest stable version.",
+   "instances": [
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Angular-15.2.10"
+    }
+   ],
+   "references": [
+    {
+     "t": "CWE",
+     "id": "CWE-1104",
+     "d": "Use of Unmaintained Third Party Components"
+    },
+    {
+     "t": "CVE",
+     "id": "CVE-2026-22610",
+     "d": "Angular is a development platform for building mobile and desktop"
+    },
+    {
+     "t": "CVE",
+     "id": "CVE-2025-66035",
+     "d": "Angular is a development platform for building mobile and desktop"
+    },
+    {
+     "t": "CVE",
+     "id": "CVE-2025-66412",
+     "d": "Angular is a development platform for building mobile and desktop"
+    },
+    {
+     "t": "Document",
+     "id": "http://angular.dev/reference/releases#support-window",
+     "d": ""
+    }
+   ]
+  },
+  {
+   "vendor_id": "SB-03",
+   "title": "Aadhaar Exposure Via Weak Hashing",
+   "severity": "Medium",
+   "cvss_score": 4.8,
+   "cvss_vector": "CVSS:3.1/AV:A/AC:H/PR:L/UI:N/S:U/C:H/I:N/A:N",
+   "impact": "Information Disclosure",
+   "cause": "Insufficient Encryption",
+   "responsibility": "Developer",
+   "difficulty": "Medium",
+   "description": "Using fast, unsalted hash functions such as SHA-256 to protect sensitive identifiers is weak, as predictable inputs can be brute forced when no salt or secret key is applied, leading to potential recovery of the original data. In this case, within the Customer Menu >> Update Customer >> View Customer/Update Customer >> ID Doc & KYC section, the Aadhaar number is partially masked in the user interface, with only the last four digits visible. However, the application also exposes the SHA-256 hash of the Aadhaar number. Since Aadhaar numbers follow a fixed 12-digit numeric format and the last four digits are already known, an attacker only needs to brute-force the remaining digits to match the hash, potentially reconstructing the full Aadhaar number. Step 2: We have entered the Customer Id and searched it. Step 3: We have navigated to View Customer. Step 4: By navigating to ID Doc & KYC, we have observed the hashcode of the Aadhar Number. Step 5: Using the Custom Tool, we successfully found the complete Aadhar number with the hash.",
+   "recommendation": "1. Do not expose Aadhaar hashes in the user interface or API responses. 2. Use tokenization instead of hashing for storing and referencing Aadhaar numbers. 3. If cryptographic protection is required, apply a keyed hash (HMAC) or strong salting with secure key management.",
+   "instances": [
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/queryDrillDownRequests/",
+     "parameter": "L.LEGAL.ID"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/queryDrillDownRequests/",
+     "parameter": "L.AADHAAR.HASH"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Customer Menu >> Update Customer >> Update Customer >> ID Doc & KYC"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Customer Menu >> Update Customer >> View Customer >> ID Doc & KYC"
+    }
+   ],
+   "references": [
+    {
+     "t": "CWE",
+     "id": "CWE-200",
+     "d": "Exposure of Sensitive Information to an Unauthorized Actor"
+    },
+    {
+     "t": "CWE",
+     "id": "CWE-759",
+     "d": "Use of a One-Way Hash without a Salt"
+    }
+   ]
+  },
+  {
+   "vendor_id": "SB-04",
+   "title": "Missing Pincode Validation In Census Village Creation",
+   "severity": "Medium",
+   "cvss_score": 4.8,
+   "cvss_vector": "CVSS:3.1/AV:A/AC:H/PR:L/UI:N/S:U/C:N/I:H/A:N",
+   "impact": "Information Disclosure",
+   "cause": "Insufficient Input Validation",
+   "responsibility": "Developer",
+   "difficulty": "Medium",
+   "description": "The application allows users to create a Census Village without validating the entered pincode against the selected area or sub-district. This results in the creation of census village records with incorrect or inconsistent geographical data. Since the Operating Village can only be created based on an existing Census Village, any incorrect pincode information entered at the census village stage becomes trusted master data and is subsequently inherited by dependent functionalities. As a result, downstream validations performed during operating village creation rely on potentially incorrect data, rendering those checks ineffective. This lack of validation at the initial data creation layer introduces a business logic and input validation weakness, allowing incorrect location data to propagate across the system. Such inconsistencies may be misused to bypass geographical controls, weaken audit accuracy, and affect region-based operational or security checks. Step 2: We entered the unique id number and sent the request. Step 3: As can be seen below, we entered valid values for Census Village Name, State, District, and Sub-District, but provided an incorrect pincode that does not belong to the selected geographical details and validated the request. Step 4: As can be seen below, Census Village was created successfully with invalid pincode.",
+   "recommendation": "1. Validate the pincode against the selected area and sub-district during Census Village creation. 2. Enforce server-side validation and do not rely only on UI checks. 3. Prevent saving census village records with invalid or mismatched location data.",
+   "instances": [
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/transactionRequests/",
+     "parameter": "EB.SV.H.CEN.VILLAGE,CREATE"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Census Master >> Create Census Village >> Census Village Creation"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/transactionRequests/",
+     "parameter": "PINCODE"
+    }
+   ],
+   "references": [
+    {
+     "t": "CWE",
+     "id": "CWE-20",
+     "d": "Improper Input Validation"
+    }
+   ]
+  },
+  {
+   "vendor_id": "SB-05",
+   "title": "Extension Bypass In File Upload",
+   "severity": "Medium",
+   "cvss_score": 4.8,
+   "cvss_vector": "CVSS:3.1/AV:A/AC:H/PR:L/UI:N/S:U/C:H/I:N/A:N",
+   "impact": "Integrity Compromise",
+   "cause": "Insecure Configuration",
+   "responsibility": "Developer",
+   "difficulty": "Difficult",
+   "description": "Bulk upload functionality is commonly used to mass-create or update business data by processing structured files in a predefined format, reducing the need for manual data entry. If file validation is not strictly enforced on the server side, attackers can manipulate upload requests to submit files that do not conform to the expected format, potentially influencing how backend systems process and store data. In this case, under Bulk Upload >> Upload a New File, the application is intended to accept only CSV files containing data in a specific expected format (such as customer records, interest rates, villages, etc.). Although the UI restricts uploads to .csv files, this control can be bypassed by modifying the originalFilename parameter in the request. As a result, non-CSV files can be uploaded and processed by the server, which attempts to extract and apply values from the file. Step 2: We entered a unique ID and sent the request. Step 3: As can be seen below, we filled in all the required fields and attempted to upload a JavaScript file while intercepting the request. Request: Response: Step 4: As can be seen below, we appended a .csv extension to the original filename in the captured request and resent the request. Request: Step 5: We can observe that the file was uploaded successfully, despite not being a genuine CSV file. Response:",
+   "recommendation": "1. Validate uploaded files on the server side based on actual content and structure, not just filename extensions. 2. Enforce strict CSV schema validation before processing any bulk data. 3. Reject uploads that do not strictly match the expected data format to prevent unintended bulk updates.",
+   "instances": [
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/ebFileUpload",
+     "parameter": "originalFilename"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Bulk Upload >> Upload a New File"
+    }
+   ],
+   "references": [
+    {
+     "t": "CWE",
+     "id": "CWE-20",
+     "d": "Improper Input Validation"
+    },
+    {
+     "t": "CWE",
+     "id": "CWE-434",
+     "d": "Unrestricted Upload of File with Dangerous Type"
+    },
+    {
+     "t": "Document",
+     "id": "https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html",
+     "d": ""
+    }
+   ]
+  },
+  {
+   "vendor_id": "SB-06",
+   "title": "Missing Several Security Headers",
+   "severity": "Low",
+   "cvss_score": 3.1,
+   "cvss_vector": "CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N",
+   "impact": "Integrity Compromise",
+   "cause": "Insufficient Transport Layer Protection",
+   "responsibility": "Developer",
+   "difficulty": "Difficult",
+   "description": "When a user tries to access a page, their browser requests it from a web server. The server then responds with the content along with appropriate HTTP Response Headers, which contain metadata, status error codes, cache rules, and so on. A big subset of those headers are security headers, which instruct your browser exactly how to behave when it handles your website content and data. HTTP security headers are a fundamental part of website security. implementation, they protect you against the Vulnerable Integrity Compromise Impact Insufficient Transport Layer Protection Cause Developer Upon Responsibility Difficult Difficulty Critical / CVSS Base Score: 3.1 CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N types of attacks that your site is most likely to come across. These headers protect against XSS, code injection, clickjacking, etc. The following headers are not implemented : 1. Strict-Transport-Security (HSTS) The HTTP Strict-Transport-Security response header (often abbreviated as HSTS) lets a website tell browsers that it should only be accessed using HTTPS, instead of using HTTP. 2. Content-Security-Policy (CSP) Content Security Policy (CSP) is a security feature that is used to specify the origin of content that is allowed to be loaded on a website or in a web application. It is an added layer of security that helps to detect and mitigate certain types of attacks, including Cross-Site Scripting (XSS) and data injection attacks. These attacks are used for everything from data theft to site defacement to distribution of malware. 3. Referrer-Policy The Referrer-Policy HTTP header controls how much referrer information (sent via the Referer header) should be included with requests.",
+   "recommendation": "Implement the following security headers in all responses: 4. Clear-Site-Data Allows the server to tell the browser to clear cache, cookies, or storage (useful on logout or account deletion). 5. Cross-Origin-Embedder-Policy (COEP) The HTTP Cross-Origin-Embedder-Policy (COEP) response header prevents a document from loading any cross-origin resources that don't explicitly grant the document permission 6. Cross-Origin-Opener-Policy (COOP) The HTTP Cross-Origin-Opener-Policy (COOP) response header allows you to ensure a top-level document does not share a browsing context group with cross-origin documents. 7. Cross-Origin-Resource-Policy (CORP) The Cross-Origin-Resource-Policy (CORP) header allows you to control the set of origins that are empowered to include a resource. It is a robust defense against attacks like Spectre, as it allows browsers to block a given response before it enters an attacker's process. 8. Pragma An HTTP/1.0 legacy header used to control caching behavior. When set to no-cache, it instructs browsers and proxies not to cache the response, helping prevent storage of sensitive data. 1. Strict-Transport-Security 2. Content-Security-Policy 3. Referrer-Policy 4. Clear-Site-Data 5. Cross-Origin-Embedder-Policy 6. Cross-Origin-Opener-Policy 7. Cross-Origin-Resource-Policy 8. Pragma",
+   "instances": [
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Strict-Transport-Security"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Content-Security-Policy"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Referrer-Policy"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Clear-Site-Data"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Cross-Origin-Embedder Policy"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Cross-Origin-Opener-Policy"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Cross-Origin-Resource Policy"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser",
+     "parameter": "Strict-Transport-Security"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser",
+     "parameter": "Content-Security-Policy"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser",
+     "parameter": "Referrer-Policy"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser",
+     "parameter": "Clear-Site-Data"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser",
+     "parameter": "Cross-Origin-Embedder Policy"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser",
+     "parameter": "Cross-Origin-Opener-Policy"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser",
+     "parameter": "Cross-Origin-Resource Policy"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Pragma"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser",
+     "parameter": "Pragma"
+    }
+   ],
+   "references": [
+    {
+     "t": "CWE",
+     "id": "CWE-345",
+     "d": "Insufficient Verification of Data Authenticity"
+    },
+    {
+     "t": "CWE",
+     "id": "CWE-523",
+     "d": "Unprotected Transport of Credentials"
+    },
+    {
+     "t": "CWE",
+     "id": "CWE-693",
+     "d": "Protection Mechanism Failure"
+    },
+    {
+     "t": "Document",
+     "id": "https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html",
+     "d": ""
+    }
+   ]
+  },
+  {
+   "vendor_id": "SB-07",
+   "title": "Potential Lucky13 Vulnerability",
+   "severity": "Low",
+   "cvss_score": 3.1,
+   "cvss_vector": "CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N",
+   "impact": "Encryption Compromise",
+   "cause": "Insufficient Encryption",
+   "responsibility": "Network Administrator",
+   "difficulty": "Easy",
+   "description": "SSL is an encryption protocol that is based on a chain of trust between users, browsers and certificate authorities. The SSL LUCKY13 is a cryptographic timing attack that can be used against TLS protocol using the Cipher Block Chaining (CBC) mode of operation.",
+   "recommendation": "It is recommended to disable all CBC-based cipher suites and use GCM ciphers instead.",
+   "instances": [
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384"
+    }
+   ],
+   "references": [
+    {
+     "t": "CWE",
+     "id": "CWE-326",
+     "d": "Inadequate Encryption Strength"
+    },
+    {
+     "t": "CWE",
+     "id": "CWE-327",
+     "d": "Use of a Broken or Risky Cryptographic Algorithm"
+    }
+   ]
+  },
+  {
+   "vendor_id": "SB-08",
+   "title": "Cross Origin Resource Sharing Misconfigured",
+   "severity": "Low",
+   "cvss_score": 2.6,
+   "cvss_vector": "CVSS:3.1/AV:A/AC:H/PR:L/UI:N/S:U/C:L/I:N/A:N",
+   "impact": "User Account Compromise",
+   "cause": "Insecure Configuration",
+   "responsibility": "Developer",
+   "difficulty": "Medium",
+   "description": "Cross-origin resource sharing (CORS) is a mechanism that allows JavaScript on a web page to make XMLHttpRequests to another domain. CORS defines a way in which the browser and the server can interact to determine whether or not to allow the cross origin request. In this case, a web client can put any value into the Origin request HTTP header in order to force a web application to provide it the target resource content. Response:",
+   "recommendation": "1. Specify Allowed Origins: Instead of using *, specify the exact domains that are allowed to access your resources. For example: Access-Control-Allow-Origin: https://trustedwebsite.com Access-Control-Allow-Origin: https://trustedwebsite.com 2. Use Dynamic Origin Checking: For more flexibility, you can dynamically set Access-Control-Allow-Origin based on the Origin header in the request. Ensure that only trusted origins are allowed: // If using Node < 18, you may still need: import fetch from 'node-fetch';​ // If using Node < 18, you may still need: import fetch from 'node-fetch';​ /** * Define the shape of our allowed origins for better maintainability ​ /** * Define the shape of our allowed origins for better maintainability ​ */​ */​ const ALLOWED_ORIGINS: string[] = [​ const ALLOWED_ORIGINS: string[] = [​ 'https://trustedwebsite.com',​ 'https://trustedwebsite.com',​ 'https://anothertrustedwebsite.com'​ 'https://anothertrustedwebsite.com'​ ];​ ];​ /**​ /**​ * Handles a fetch request and validates the CORS 'access-control-allow-origin' header.​ * Handles a fetch request and validates the CORS 'access-control-allow-origin' header.​ * * @param url - The destination URL for the request.​ * * @param url - The destination URL for the request.​ * @param origin - The simulated Origin header (default: your backend URL).​ * @param origin - The simulated Origin header (default: your backend URL).​ * @returns A Promise that resolves when the operation is complete.​ * @returns A Promise that resolves when the operation is complete.​ */​ */​ export const handleRequest = async (​ export const handleRequest = async (​ url: string, ​ url: string, ​ origin: string = 'https://yourbackend.com'​ origin: string = 'https://yourbackend.com'​ ): Promise<void> => {​ ): Promise<void> => {​ try",
+   "instances": [
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Access-Control-Allow-Origin"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser",
+     "parameter": "Access-Control-Allow-Origin"
+    }
+   ],
+   "references": [
+    {
+     "t": "CWE",
+     "id": "CWE-346",
+     "d": "Origin Validation Error"
+    },
+    {
+     "t": "Document",
+     "id": "https://portswigger.net/web-security/cors",
+     "d": ""
+    }
+   ]
+  },
+  {
+   "vendor_id": "SB-09",
+   "title": "Internal Path Disclosure",
+   "severity": "Low",
+   "cvss_score": 2.6,
+   "cvss_vector": "CVSS:3.1/AV:A/AC:H/PR:L/UI:N/S:U/C:L/I:N/A:N",
+   "impact": "Information Disclosure",
+   "cause": "Insecure Coding",
+   "responsibility": "Developer",
+   "difficulty": "Easy",
+   "description": "Exposing internal file system paths in application responses constitutes an information disclosure vulnerability, as it reveals details about the server environment, directory structure, and deployment configuration. Even in internal applications accessible only within the organization and requiring valid credentials, such disclosures may be abused by malicious insiders or leveraged after credential compromise. In this case, within Bulk Upload >> DFE Parameter List >> View DFE Parameter >> File Upload, the application displays the local file system path associated with uploaded parameters. An attacker can use this information to facilitate attacks such as Local File Inclusion (LFI) or to determine the full path of the web root directory and other potentially sensitive internal system details. Step 2: Then, we navigated to View DFE Parameter. Step 3: By navigating to File Upload, we can see that the internal paths have been disclosed.",
+   "recommendation": "1. Remove the exposure of local file system paths from the user interface and API responses. 2. Sanitize backend responses to prevent disclosure of environment-specific or internal path details.",
+   "instances": [
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Bulk Upload >> DFE Parameter List >> View DFE Parameter >> File Upload"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/queryDrillDownRequests/",
+     "parameter": "INPUT.DIR"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/queryDrillDownRequests/",
+     "parameter": "SV.EM.FILE.UP.DFE.PARAM.LIST"
+    }
+   ],
+   "references": [
+    {
+     "t": "CWE",
+     "id": "CWE-200",
+     "d": "Exposure of Sensitive Information to an Unauthorized Actor"
+    }
+   ]
+  },
+  {
+   "vendor_id": "SB-10",
+   "title": "Unmasked Exposure Of Sensitive KYC Identifiers",
+   "severity": "Low",
+   "cvss_score": 2.6,
+   "cvss_vector": "CVSS:3.1/AV:A/AC:H/PR:L/UI:N/S:U/C:L/I:N/A:N",
+   "impact": "Information Disclosure",
+   "cause": "Insufficient Encryption",
+   "responsibility": "Developer",
+   "difficulty": "Medium",
+   "description": "Sensitive personal identifiers such as PAN, Voter ID, and other KYC document numbers should be protected using masking or access restrictions to minimize the risk of misuse. Exposing such identifiers in full can lead to unauthorized disclosure, identity fraud, and privacy violations, particularly when viewed by users who do not require full visibility for business operations. In this case, within the Customer Menu >> Update Customer/Customer 360 View >> View Customer/Update Customer >> ID Doc & KYC section, the Aadhaar number is partially masked, but PAN, Voter ID, and other KYC document numbers are displayed in full without masking. This results in unnecessary exposure of sensitive personal information to authenticated users, increasing the risk of data misuse and non-compliance with data protection requirements. Step 2: We have entered the Customer Id and searched it Step 3: We have navigated to View Customer. Step 4: By navigating to ID Doc & KYC, we have observed that the Pan Number is not Masked.",
+   "recommendation": "1. Mask PAN, Voter ID, and all other KYC document numbers consistently. 2. Restrict full visibility of KYC identifiers to strictly authorized roles only, based on business need. 3. Apply data minimization and privacy-by-design principles across all KYC displays.",
+   "instances": [
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Customer Menu >> Update Customer >> Update Customer >> ID Doc & KYC"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Customer Menu >> Update Customer >> View Customer >> ID Doc & KYC"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/queryDrillDownRequests/",
+     "parameter": "L.LEGAL.ID"
+    }
+   ],
+   "references": [
+    {
+     "t": "CWE",
+     "id": "CWE-200",
+     "d": "Exposure of Sensitive Information to an Unauthorized Actor"
+    }
+   ]
+  },
+  {
+   "vendor_id": "SB-11",
+   "title": "UI Bypass In Bulk Upload Target Company Selection",
+   "severity": "Low",
+   "cvss_score": 2.6,
+   "cvss_vector": "CVSS:3.1/AV:A/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:N",
+   "impact": "Application Process Bypass",
+   "cause": "Insufficient Authorization",
+   "responsibility": "Developer",
+   "difficulty": "Medium",
+   "description": "Applications often restrict sensitive parameters at the UI level to ensure that users can perform actions only within their authorized scope, such as uploading data for a specific company or branch. If these restrictions are not strictly enforced on the server side, users may be able to manipulate requests to alter protected parameters, leading to business logic bypass. In this case, within Bulk Upload >> Upload a New File, the Target Company field is disabled in the UI and cannot be modified by the user. However, by intercepting the upload request and modifying the target company identifier, the value can be changed to a different company. The upload request is processed successfully if the user has access to that particular company, indicating that backend authorization exists, but the UI restriction can be bypassed through request manipulation. Step 2: We submitted a unique id value. Step 3: We observed that the Target Company field was disabled in the UI. We selected a file, filled in the required details, and submitted the bulk upload request while intercepting the request. Step 4: In the captured request, we modified the Target Company identifier to a different company and sent the request. Original request: Modified request: Step 5: We observed that the bulk upload request was processed successfully.",
+   "recommendation": "1. Enforce server-side validation to ensure the target company value cannot be altered from what is assigned in the user session or role context. 2. Do not rely on disabled UI fields for access control; validate all critical parameters on the backend. 3. Bind bulk upload actions strictly to the user authorized company context and reject manipulated requests.",
+   "instances": [
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Bulk Upload >> Upload a New File"
+    }
+   ],
+   "references": [
+    {
+     "t": "CWE",
+     "id": "CWE-285",
+     "d": "Improper Authorization"
+    }
+   ]
+  },
+  {
+   "vendor_id": "SB-12",
+   "title": "Missing Server-Side Validation Of File Type Parameter In Bulk Upload",
+   "severity": "Low",
+   "cvss_score": 2.6,
+   "cvss_vector": "CVSS:3.1/AV:A/AC:H/PR:L/UI:N/S:U/C:L/I:N/A:N",
+   "impact": "Integrity Compromise",
+   "cause": "Insecure Coding",
+   "responsibility": "Developer",
+   "difficulty": "Medium",
+   "description": "Secure file upload mechanisms must enforce server-side validation of all critical file attributes, including file type, regardless of values supplied by the client. Relying on optional or client-controlled parameters allows attackers to bypass intended restrictions and upload unintended content. In this case, under Bulk Upload >> Upload a New File, the upload request includes a fileType parameter intended to specify the MIME type of the uploaded file. However, when the fileType parameter is removed or left empty, the application still accepts and processes the uploaded file, returning a successful response. This indicates that the backend does not enforce validation of the file type and instead relies on incomplete or client-supplied input. Step 2: We entered a unique ID and sent the request. Step 3: As can be seen below, we intercepted the tb-server/api/v1.0.0/browser/ebFileUpload request and remove the fileType parameter from the request. Original request: Modified request: Step 4: We observed that the file was uploaded successfully and the application returned a valid response, despite the missing file type parameter.",
+   "recommendation": "1. Enforce mandatory server-side validation of the fileType parameter for all file uploads. 2. Validate uploaded files based on actual content and structure, not client-supplied metadata. 3. Reject file uploads when required parameters such as file type are missing or invalid.",
+   "instances": [
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Bulk Upload >> Upload a New File"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/ebFileUpload",
+     "parameter": "fileType"
+    }
+   ],
+   "references": [
+    {
+     "t": "CWE",
+     "id": "CWE-20",
+     "d": "Improper Input Validation"
+    },
+    {
+     "t": "CWE",
+     "id": "CWE-434",
+     "d": "Unrestricted Upload of File with Dangerous Type"
+    }
+   ]
+  },
+  {
+   "vendor_id": "SB-13",
+   "title": "Insufficient Input Validation Leads To Denial Of Service",
+   "severity": "Low",
+   "cvss_score": 2.6,
+   "cvss_vector": "CVSS:3.1/AV:A/AC:H/PR:L/UI:N/S:U/C:N/I:N/A:L",
+   "impact": "Denial Of Service",
+   "cause": "Design and Logic Flaw",
+   "responsibility": "Developer",
+   "difficulty": "Difficult",
+   "description": "Applications must derive user identity, role, and transaction context exclusively from the authenticated session and must not trust values supplied by the client. If client controlled identity or session parameters are accepted without validation, attackers can manipulate application state and internal workflows. In this case, multiple API endpoints accept client-supplied headers and parameters such as Defaultusername, Defaultuserrole, and windowId. These values are not validated against the authenticated user information contained in the access token. When modified in the request, the server accepts them and reflects the altered values in the response, confirming that they are blindly trusted by the backend. Additionally, the manipulated user values directly influence the generation of windowId, which is used by the application to manage transaction context and record locking. By supplying arbitrary or fake user and window identifiers, an attacker can create invalid transaction contexts and lock records without a legitimate session, preventing other users from accessing or updating those records until the timeout. Step 2: We clicked find button while intercepting the request. Step 3: In the intercepted request, we modified the Defaultusername and Defaultuserrole headers and sent the request to the server. Original request: Modified Request: Step 4: As can be seen below, the modified values were reflected in the server response, and the windowId was generated using the attacker-supplied (malformed) values. Step 5: We then select Update Customer in the dropdown of the user, and captured the request, and sent it to an automation tool. Step 6: Using the automation tool, we repeatedly sent requests with the manipulated windowId and ref. Step 7: As can be seen below, It resulting in the customers record being locked, preventing the same & other users from accessing or updating it.",
+   "recommendation": "1. Derive user identity and role exclusively from the authenticated token, and ignore client supplied identity headers. 2. Ensure windowId values are generated, validated, and managed only by the server and bound to an active session. 3. Reject requests where client-supplied identity or window parameters do not match the authenticated session context.",
+   "instances": [
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/*",
+     "parameter": "windowId"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/*",
+     "parameter": "Defaultusername"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/*",
+     "parameter": "Defaultuserrole"
+    }
+   ],
+   "references": [
+    {
+     "t": "CWE",
+     "id": "CWE-284",
+     "d": "Improper Access Control"
+    },
+    {
+     "t": "CWE",
+     "id": "CWE-639",
+     "d": "Authorization Bypass Through User-Controlled Key"
+    }
+   ]
+  },
+  {
+   "vendor_id": "SB-14",
+   "title": "Missing Multiple Cookie Attributes",
+   "severity": "Low",
+   "cvss_score": 2.6,
+   "cvss_vector": "CVSS:3.1/AV:A/AC:H/PR:L/UI:N/S:U/C:L/I:N/A:N",
+   "impact": "User Account Compromise",
+   "cause": "Application Misconfiguration",
+   "responsibility": "Developer",
+   "difficulty": "Medium",
+   "description": "Cookies are pieces of information stored on the client side, which are sent to the server with every request made by the client. Cookies are primarily used for authentication and maintaining sessions. Hence, securing a cookie effectively means securing a user's identity. In this case, the following cookie attributes are not set for the sensitive cookies: Secure: The secure attribute is an option that can be set by the application server when sending a new cookie to the user within an HTTP Response. The purpose of the secure attribute is to prevent cookies from being observed by unauthorised parties due to the transmission of the cookie in clear text. HttpOnly: HttpOnly is an additional flag included in a Set-Cookie HTTP response header. If the HttpOnly flag is included in the HTTP response header, the cookie cannot be accessed through client-side script. As a result, even if a cross-site scripting (XSS) flaw exists, and a user accidentally accesses a link that exploits this flaw, the browser will not reveal the cookie to a third party. SameSite: Controls whether cookies are sent with cross-site requests, helping to mitigate CSRF (Cross-Site Request Forgery) and some cross-origin attacks.",
+   "recommendation": "It is recommended to add the SameSite, Secure, and HttpOnly flags to the SessionId cookie.",
+   "instances": [
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "HttpOnly"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Samesite"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Secure"
+    }
+   ],
+   "references": [
+    {
+     "t": "CWE",
+     "id": "CWE-352",
+     "d": "Cross-Site Request Forgery (CSRF)"
+    },
+    {
+     "t": "CWE",
+     "id": "CWE-614",
+     "d": "Sensitive Cookie in HTTPS Session Without 'Secure' Attribute"
+    },
+    {
+     "t": "CWE",
+     "id": "CWE-1004",
+     "d": "Sensitive Cookie Without 'HttpOnly' Flag"
+    },
+    {
+     "t": "CWE",
+     "id": "CWE-1275",
+     "d": "Sensitive Cookie with Improper SameSite Attribute"
+    },
+    {
+     "t": "Document",
+     "id": "https://owasp.org/www-project-web-security-testing-guide/latest/4",
+     "d": ""
+    },
+    {
+     "t": "Document",
+     "id": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies",
+     "d": ""
+    }
+   ]
+  },
+  {
+   "vendor_id": "SB-15",
+   "title": "Poor Input Validation",
+   "severity": "Informational",
+   "cvss_score": 0.0,
+   "cvss_vector": "CVSS:3.1/AV:A/AC:H/PR:L/UI:N/S:U/C:N/I:N/A:N",
+   "impact": "Application Compromise",
+   "cause": "Insufficient Input Validation",
+   "responsibility": "Developer",
+   "difficulty": "Medium",
+   "description": "When software does not validate input properly, an attacker is able to craft the input in a form that is not expected by the rest of the application. The application appears to use data without validation or sanitization. The application does not properly validate user-supplied input across multiple fields, allowing submission of incorrect, malformed, or unexpected data types. This includes allowing invalid characters in fields. Poor input validation can lead to inconsistent data, broken functionality, and may serve as a gateway for further security vulnerabilities, such as XSS, etc. Step 2: We had inserted a payload in Village Name, filled all required fields, and tried to commit the Transaction. Step 3: As can be seen below, the Village was successfully created with the payload as the Village name.",
+   "recommendation": "Enforce strict server-side validation for all user inputs based on expected data type and format. Reject malformed values, special characters, and unexpected input structures. Implement whitelist validation (only allow permitted characters) instead of blacklisting. Sanitize and encode all user-supplied input before processing or storing it. Apply consistent validation across client-side and server-side layers to prevent bypass.",
+   "instances": [
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Census Master >> Create Census Village >> Census Village Creation"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Customer Menu >> Update Customer >> Update Customer"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Bulk Upload >> Upload a New File"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/screenDefinitions",
+     "parameter": "File Upload - Id, Description"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/transact-explorer-wa",
+     "parameter": "Customer menu >> Create Customer"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/transactionrequests/",
+     "parameter": "Customer Creation/Updation- Name,address"
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/transactionrequests",
+     "parameter": "Census Village creation Village name"
+    }
+   ],
+   "references": [
+    {
+     "t": "CWE",
+     "id": "CWE-20",
+     "d": "Improper Input Validation"
+    },
+    {
+     "t": "CWE",
+     "id": "CWE-116",
+     "d": "Improper Encoding or Escaping of Output"
+    },
+    {
+     "t": "Document",
+     "id": "https://cwe.mitre.org/data/definitions/20.html",
+     "d": ""
+    },
+    {
+     "t": "Document",
+     "id": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html",
+     "d": ""
+    }
+   ]
+  },
+  {
+   "vendor_id": "SB-16",
+   "title": "Unrestricted Access To Core Temenos API Endpoints",
+   "severity": "Informational",
+   "cvss_score": 0.0,
+   "cvss_vector": "CVSS:3.1/AV:A/AC:H/PR:L/UI:N/S:U/C:N/I:N/A:N",
+   "impact": "Application Compromise",
+   "cause": "Insecure Coding",
+   "responsibility": "Developer",
+   "difficulty": "Medium",
+   "description": "Applications built on third-party frameworks often expose internal or core framework API endpoints that are intended to be accessed only by the application itself and not directly by users. If such endpoints are accessible externally without proper access controls, they may unintentionally expose internal functionality or applications attack surface. increase the In this case, while reviewing JavaScript files loaded by the application, we identified several API endpoints belonging to the core Temenos application framework. Vulnerable Application Compromise Impact Insecure Coding Cause Developer Responsibility Medium Difficulty Critical / CVSS Base Score: 0 CVSS:3.1/AV:A/AC:H/PR:L/UI:N/S:U/C:N/I:N/A:N Although these endpoints are part of the underlying framework and expected to be invoked internally by the application, they were found to be accessible when accessed externally. This indicates that access to framework-level endpoints is not sufficiently restricted at the server side.",
+   "recommendation": "1. Restrict direct access to core framework (Temenos) API endpoints and ensure they are accessible only through intended application workflows. 2. Enforce server-side access control and authentication checks on all framework-level APIs. 3. Review and disable any unnecessary or unused internal endpoints to reduce the application attack surface.",
+   "instances": [
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/attachmentUpload",
+     "parameter": ""
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/deactivateProfile",
+     "parameter": ""
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/documentUpload",
+     "parameter": ""
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/externalDMSpdf",
+     "parameter": ""
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/externalFileUpload",
+     "parameter": ""
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/fileDelete/",
+     "parameter": ""
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/fileDownload/",
+     "parameter": ""
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/fileUpload/",
+     "parameter": ""
+    },
+    {
+     "url": "https://temenos.dm.svatantra.mfin/tb-server/api/v1.0.0/browser/getImage",
+     "parameter": ""
+    }
+   ],
+   "references": [
+    {
+     "t": "CWE",
+     "id": "CWE-200",
+     "d": "Exposure of Sensitive Information to an Unauthorized Actor"
+    },
+    {
+     "t": "CWE",
+     "id": "CWE-284",
+     "d": "Improper Access Control"
+    }
+   ]
+  }
+ ]
+}

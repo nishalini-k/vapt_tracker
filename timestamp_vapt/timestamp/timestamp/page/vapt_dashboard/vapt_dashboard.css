@@ -1,0 +1,9 @@
+/* VAPT Dashboard: only the host box lives in the desk's DOM; everything else is in its Shadow DOM. */
+.vapt-host { display: block; width: 100%; min-width: 0; }
+@media print {
+	body[data-route^="vapt-dashboard"] .navbar,
+	body[data-route^="vapt-dashboard"] .page-head,
+	body[data-route^="vapt-dashboard"] .desk-sidebar { display: none !important; }
+	body[data-route^="vapt-dashboard"] .page-container,
+	body[data-route^="vapt-dashboard"] .container { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+}

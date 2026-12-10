@@ -1,0 +1,209 @@
+{
+ "actions": [],
+ "creation": "2026-12-04 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "application_name",
+  "application_id",
+  "in_scope",
+  "criticality",
+  "application_type",
+  "app_col",
+  "application_owner",
+  "application_team",
+  "cloud_owns_application_findings",
+  "urls_section",
+  "urls",
+  "servers_section",
+  "servers",
+  "schedule_section",
+  "last_assessment_date",
+  "schedule_col",
+  "next_assessment_date",
+  "notes_section",
+  "description"
+ ],
+ "fields": [
+  {
+   "fieldname": "application_name",
+   "fieldtype": "Data",
+   "label": "Application Name",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "application_id",
+   "fieldtype": "Data",
+   "label": "Application ID",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "in_scope",
+   "fieldtype": "Check",
+   "label": "In Scope",
+   "default": "1"
+  },
+  {
+   "fieldname": "criticality",
+   "fieldtype": "Select",
+   "label": "Criticality",
+   "options": "Critical\nHigh\nMedium\nLow",
+   "default": "High"
+  },
+  {
+   "fieldname": "application_type",
+   "fieldtype": "Select",
+   "label": "Application type",
+   "options": "Web Application\nMobile Application",
+   "default": "Web Application"
+  },
+  {
+   "fieldname": "app_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "application_owner",
+   "fieldtype": "Link",
+   "label": "Application Owner",
+   "options": "User",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "application_team",
+   "fieldtype": "Link",
+   "label": "Application Team",
+   "options": "User Group",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cloud_owns_application_findings",
+   "fieldtype": "Check",
+   "label": "Cloud Team owns application findings too",
+   "description": "Tick for special-case applications such as Temenos LMS. The Cloud Team then owns both application-level and server-level findings."
+  },
+  {
+   "fieldname": "urls_section",
+   "fieldtype": "Section Break",
+   "label": "Application URLs"
+  },
+  {
+   "fieldname": "urls",
+   "fieldtype": "Small Text",
+   "label": "URLs in scope",
+   "description": "One URL per line. Text after the URL, separated by a space, is kept as a description."
+  },
+  {
+   "fieldname": "servers_section",
+   "fieldtype": "Section Break",
+   "label": "Servers"
+  },
+  {
+   "fieldname": "servers",
+   "fieldtype": "Small Text",
+   "label": "Servers",
+   "description": "One server per line: name | IP address | environment | operating system. Only the name is required."
+  },
+  {
+   "fieldname": "schedule_section",
+   "fieldtype": "Section Break",
+   "label": "Assessment Schedule"
+  },
+  {
+   "fieldname": "last_assessment_date",
+   "fieldtype": "Date",
+   "label": "Last Assessment Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "schedule_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "next_assessment_date",
+   "fieldtype": "Date",
+   "label": "Next Assessment Date"
+  },
+  {
+   "fieldname": "notes_section",
+   "fieldtype": "Section Break",
+   "label": "Notes",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [
+  {
+   "link_doctype": "VAPT Assessment",
+   "link_fieldname": "application"
+  },
+  {
+   "link_doctype": "VAPT Finding",
+   "link_fieldname": "application"
+  }
+ ],
+ "modified": "2026-12-10 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Timestamp",
+ "name": "VAPT Application",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "VAPT Coordinator",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "VAPT Team Engineer",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "VAPT Manager",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "field:application_name",
+ "naming_rule": "By fieldname",
+ "track_changes": 1,
+ "search_fields": "application_name,application_team",
+ "title_field": "application_name"
+}

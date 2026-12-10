@@ -1,0 +1,324 @@
+{
+ "actions": [],
+ "creation": "2026-12-04 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "application",
+  "planned_start_date",
+  "assessment_type",
+  "status_col",
+  "status",
+  "quarter_label",
+  "financial_year",
+  "quarter",
+  "quarter_order",
+  "quarter_start",
+  "quarter_end",
+  "vendor_section",
+  "vendor",
+  "created_by_consultant",
+  "vendor_col",
+  "approved_by_consultant",
+  "internal_owner",
+  "dates_section",
+  "start_date",
+  "completion_date",
+  "dates_col",
+  "report_date",
+  "is_delayed",
+  "report_section",
+  "report",
+  "scope_notes",
+  "results_section",
+  "findings_identified",
+  "open_findings",
+  "critical_high",
+  "results_col",
+  "closed_findings",
+  "completion_pct",
+  "remarks_section",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "ASM-.YYYY.-.####",
+   "default": "ASM-.YYYY.-.####",
+   "reqd": 1,
+   "hidden": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "application",
+   "fieldtype": "Link",
+   "label": "Application",
+   "options": "VAPT Application",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "planned_start_date",
+   "fieldtype": "Date",
+   "label": "Planned Start Date",
+   "reqd": 1,
+   "default": "Today",
+   "description": "This date decides the quarter and financial year."
+  },
+  {
+   "fieldname": "assessment_type",
+   "fieldtype": "Select",
+   "label": "Assessment Type",
+   "options": "Grey-Box Web Application\nBlack-Box Web Application\nWhite-Box Web Application\nAPI\nInfrastructure\nMobile Application\nOther",
+   "default": "Grey-Box Web Application"
+  },
+  {
+   "fieldname": "status_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Planned\nAssessment In Progress\nReport Received\nRemediation In Progress\nRetest Pending\nCompleted",
+   "default": "Planned",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "quarter_label",
+   "fieldtype": "Data",
+   "label": "Quarter",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "financial_year",
+   "fieldtype": "Data",
+   "label": "Financial Year",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "quarter",
+   "fieldtype": "Data",
+   "label": "Quarter",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "quarter_order",
+   "fieldtype": "Int",
+   "label": "Quarter Order",
+   "hidden": 1
+  },
+  {
+   "fieldname": "quarter_start",
+   "fieldtype": "Date",
+   "label": "Quarter Start",
+   "hidden": 1
+  },
+  {
+   "fieldname": "quarter_end",
+   "fieldtype": "Date",
+   "label": "Quarter End",
+   "hidden": 1
+  },
+  {
+   "fieldname": "vendor_section",
+   "fieldtype": "Section Break",
+   "label": "Vendor"
+  },
+  {
+   "fieldname": "vendor",
+   "fieldtype": "Data",
+   "label": "VAPT Vendor / Assessment Team",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "created_by_consultant",
+   "fieldtype": "Data",
+   "label": "Report Created By"
+  },
+  {
+   "fieldname": "vendor_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "approved_by_consultant",
+   "fieldtype": "Data",
+   "label": "Report Approved By"
+  },
+  {
+   "fieldname": "internal_owner",
+   "fieldtype": "Link",
+   "label": "Internal Owner",
+   "options": "User"
+  },
+  {
+   "fieldname": "dates_section",
+   "fieldtype": "Section Break",
+   "label": "Assessment Dates"
+  },
+  {
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "label": "Assessment Start Date"
+  },
+  {
+   "fieldname": "completion_date",
+   "fieldtype": "Date",
+   "label": "Assessment Completion Date"
+  },
+  {
+   "fieldname": "dates_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "report_date",
+   "fieldtype": "Date",
+   "label": "Report Date"
+  },
+  {
+   "fieldname": "is_delayed",
+   "fieldtype": "Check",
+   "label": "Delayed",
+   "read_only": 1,
+   "description": "Planned start date has passed but the assessment has not started."
+  },
+  {
+   "fieldname": "report_section",
+   "fieldtype": "Section Break",
+   "label": "Report"
+  },
+  {
+   "fieldname": "report",
+   "fieldtype": "Attach",
+   "label": "Assessment Report"
+  },
+  {
+   "fieldname": "scope_notes",
+   "fieldtype": "Small Text",
+   "label": "Scope"
+  },
+  {
+   "fieldname": "results_section",
+   "fieldtype": "Section Break",
+   "label": "Results"
+  },
+  {
+   "fieldname": "findings_identified",
+   "fieldtype": "Int",
+   "label": "Findings Identified",
+   "read_only": 1
+  },
+  {
+   "fieldname": "open_findings",
+   "fieldtype": "Int",
+   "label": "Open Findings",
+   "read_only": 1
+  },
+  {
+   "fieldname": "critical_high",
+   "fieldtype": "Int",
+   "label": "Critical and High",
+   "read_only": 1
+  },
+  {
+   "fieldname": "results_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "closed_findings",
+   "fieldtype": "Int",
+   "label": "Closed Findings",
+   "read_only": 1
+  },
+  {
+   "fieldname": "completion_pct",
+   "fieldtype": "Percent",
+   "label": "Remediation Complete",
+   "read_only": 1
+  },
+  {
+   "fieldname": "remarks_section",
+   "fieldtype": "Section Break",
+   "label": "Remarks",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [
+  {
+   "link_doctype": "VAPT Finding",
+   "link_fieldname": "assessment"
+  }
+ ],
+ "modified": "2026-12-10 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Timestamp",
+ "name": "VAPT Assessment",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "VAPT Coordinator",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "VAPT Team Engineer",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "VAPT Manager",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field",
+ "track_changes": 1,
+ "search_fields": "application,quarter_label,status"
+}
