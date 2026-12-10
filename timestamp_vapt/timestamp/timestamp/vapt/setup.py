@@ -18,10 +18,16 @@ def ensure_roles():
 
 
 def ensure_cloud_team():
-	"""The Cloud Team is a User Group; create an empty one if it is missing."""
+	"""The Cloud Team is a User Group; create an empty one if it is missing.
+
+	User Group makes members mandatory, but the real members are only known
+	later, so the group is created empty; add members from the User Group form.
+	"""
 	team = get_cloud_team()
 	if not frappe.db.exists(TEAM_DOCTYPE, team):
-		frappe.get_doc({"doctype": TEAM_DOCTYPE, "__newname": team}).insert(ignore_permissions=True)
+		doc = frappe.get_doc({"doctype": TEAM_DOCTYPE, "__newname": team})
+		doc.flags.ignore_mandatory = True
+		doc.insert(ignore_permissions=True)
 
 
 def setup():
