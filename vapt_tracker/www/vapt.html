@@ -810,7 +810,7 @@ function renderDashBody() {
         '<section class="card card-pad" aria-labelledby="hProg"><div class="card-head"><h2 id="hProg">Assessment progress</h2><p class="hint">' + done + ' of ' + APPS.length + ' applications completed</p></div>' + segbar + statlist + '</section>' +
         '<section class="card card-pad" aria-labelledby="hAttn"><div class="card-head"><h2 id="hAttn">Needs attention</h2><p class="hint">Open critical and high, overdue first</p></div>' + attnHtml + '</section>' +
       '</div>' +
-    '</div>';
+    '</div>' + sumDpd();
 }
 
 function kpiLine(t) {
@@ -1342,7 +1342,7 @@ function renderSumBody() {
       sumChart('cOpen', 'Open Vulnerability Summary', 'Findings not yet closed', D.openBySeverity) +
       sumChart('cAged', 'Aged Vulnerabilities', 'Open and older than 90 days', D.agedBySeverity) +
     '</div><p class="hint" style="margin:-8px 0 18px">Critical findings are counted with High. Click a bar to list those findings in the details table below.</p>' +
-    '<div class="sum-tables">' + sumRevTable(D) + sumAgeTable(D) + '</div>' + sumDpd() + sumDetails(D);
+    '<div class="sum-tables">' + sumRevTable(D) + sumAgeTable(D) + '</div>' + sumDetails(D);
 }
 function refreshDetails() {
   var D = state.sum.data; if (!D) return;
@@ -1625,7 +1625,7 @@ view.addEventListener('change', function (e) {
   if (id === 'dfApp') state.dash.app = v; else if (id === 'dfTeam') state.dash.team = v; else if (id === 'dfSev') state.dash.sev = v;
   else if (id === 'ffApp') state.list.app = v; else if (id === 'ffSev') state.list.sev = v;
   else return;
-  if (id.charAt(0) === 'd') renderDashBody(); else renderFindingsBody();
+  if (id.indexOf('df') === 0) { state.sum.dpd.page = 1; renderDashBody(); } else renderFindingsBody();
 });
 view.addEventListener('input', function (e) {
   if (e.target.id === 'ffQ') { state.list.q = e.target.value; renderFindingsBody(); }
