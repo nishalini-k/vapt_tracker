@@ -39,3 +39,7 @@ scheduler_events = {
 		"vapt_tracker.tasks.send_overdue_digest",
 	],
 }
+
+website_route_rules = [
+    {"from_route": "/apps", "to_route": "vapt_apps"},
+]
