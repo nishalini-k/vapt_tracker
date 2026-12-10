@@ -18,11 +18,6 @@ add_to_apps_screen = [
 
 website_context = {"favicon": "/assets/vapt_tracker/images/logo.svg"}
 
-# The circuit sign-in page replaces Frappe's own login page.
-website_route_rules = [
-	{"from_route": "/login", "to_route": "vapt_login"},
-]
-
 app_include_css = "/assets/vapt_tracker/css/vapt_desk.css"
 app_include_js = "/assets/vapt_tracker/js/vapt_desk.js"
 

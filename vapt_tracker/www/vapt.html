@@ -573,7 +573,7 @@ function api(method, args) {
     return res.text().then(function (text) {
       var data = null; try { data = JSON.parse(text); } catch (e) { data = null; }
       if (res.status === 401 || res.status === 403 && data && /logged in|session/i.test(text)) {
-        location.replace('/login'); throw new Error('Please sign in again.');
+        location.replace('/login?redirect-to=/vapt'); throw new Error('Please sign in again.');
       }
       if (!res.ok) {
         var msg = (data && data._server_messages && plainMessage(data._server_messages)) || (data && data.exception && String(data.exception).split(': ').slice(1).join(': ')) || 'The server could not complete that request (' + res.status + ').';
@@ -1742,7 +1742,7 @@ function signOut() {
     .catch(function () { /* leave anyway */ })
     .then(function () {
       // The tracker may be shown inside the sign-in page's zoom frame; leave the whole window.
-      var url = '/login?notice=signed-out';
+      var url = '/login';
       try { window.top.location.replace(url); } catch (e) { location.replace(url); }
     });
 }
