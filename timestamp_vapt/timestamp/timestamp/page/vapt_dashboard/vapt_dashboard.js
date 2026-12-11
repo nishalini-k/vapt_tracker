@@ -11,7 +11,7 @@
 // ======================================================
 
 // Change this whenever vapt_dashboard.css or vaptData.js changes (browser cache).
-const VAPT_ASSET_VERSION = "2026.12.11-1";
+const VAPT_ASSET_VERSION = "2026.12.11-2";
 
 frappe.pages["vapt-dashboard"].on_page_load = function (wrapper) {
 	vapt_dashboard_mount(wrapper);
@@ -322,7 +322,14 @@ function toast(msg, isError) {
 function sevBadge(s) { return '<span class="badge tint sev sev-' + slug(s) + '">' + esc(s) + '</span>'; }
 function justBadge(f) { return f.justification ? '<span class="badge just" title="A written justification is recorded for this finding">Justified</span>' : ''; }
 function statusBadge(s) { return '<span class="badge tint st ' + ST_CLASS[s] + '">' + esc(s) + '</span>'; }
-function teamBadge(t, label) { return '<span class="badge ' + (t === CLOUD ? 'team-cloud' : 'team-other') + '">' + esc(t) + '</span>' + (label ? '<span>' + esc(label) + '</span>' : ''); }
+var TEAM_HUES = { 'Collections Team':0, 'Audit Team':1, 'Grievance Team':2, 'Sparc Team':4 };
+function teamHue(name) {
+  if (Object.prototype.hasOwnProperty.call(TEAM_HUES, name)) return TEAM_HUES[name];
+  var s = String(name == null ? '' : name), h = 0;
+  for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h % 6;
+}
+function teamBadge(t, label) { return '<span class="badge ' + (t === CLOUD ? 'team-cloud' : 'team-other tc' + teamHue(t)) + '">' + esc(t) + '</span>' + (label ? '<span>' + esc(label) + '</span>' : ''); }
 function overrideBadge(f) { return f.overridden ? ' <span class="badge tint override">Overridden</span>' : ''; }
 function envChip(e) {
   var cls = e.state === 'Fixed' ? 'tint env-fixed' : e.state === 'N/A' ? 'env-na' : 'tint env-pending';

@@ -198,8 +198,14 @@ textarea.input{min-height:72px;resize:vertical}
 .st-open{--c:var(--st-open)} .st-addressed{--c:var(--st-addressed)} .st-reval{--c:var(--st-reval)}
 .st-reconf{--c:var(--st-reconf)} .st-reopened{--c:var(--st-reopened)} .st-closed{--c:var(--st-closed)}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--c);display:inline-block;flex:none}
-.team-cloud{background:var(--blue);color:var(--on-blue)}
-.team-other{background:transparent;color:var(--text);border-color:color-mix(in srgb,var(--navy2) 55%,var(--surface))}
+.team-cloud,.team-other{
+  background:color-mix(in srgb,var(--c) 14%,var(--surface));
+  color:color-mix(in srgb,var(--c) 62%,var(--text));
+  border:1px solid color-mix(in srgb,var(--c) 40%,var(--surface));
+}
+.team-cloud::before,.team-other::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.team-cloud{--c:var(--blue)}
+.tc0{--c:#0E8A8A} .tc1{--c:#7A5AC8} .tc2{--c:#B04A8C} .tc3{--c:#B0653A} .tc4{--c:#7E8B2E} .tc5{--c:#5F7A8C}
 .override{--c:var(--amber)}
 .overdue-badge{--c:var(--red)}
 .env-pending{--c:var(--gray)}

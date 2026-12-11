@@ -218,8 +218,14 @@ textarea.input{min-height:72px;resize:vertical}
 .st-open{--c:var(--st-open)} .st-addressed{--c:var(--st-addressed)} .st-reval{--c:var(--st-reval)}
 .st-reconf{--c:var(--st-reconf)} .st-reopened{--c:var(--st-reopened)} .st-closed{--c:var(--st-closed)}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--c);display:inline-block;flex:none}
-.team-cloud{background:var(--blue);color:var(--on-blue)}
-.team-other{background:transparent;color:var(--text);border-color:color-mix(in srgb,var(--navy2) 55%,var(--surface))}
+.team-cloud,.team-other{
+  background:color-mix(in srgb,var(--c) 14%,var(--surface));
+  color:color-mix(in srgb,var(--c) 62%,var(--text));
+  border:1px solid color-mix(in srgb,var(--c) 40%,var(--surface));
+}
+.team-cloud::before,.team-other::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.team-cloud{--c:var(--blue)}
+.tc0{--c:#0E8A8A} .tc1{--c:#7A5AC8} .tc2{--c:#B04A8C} .tc3{--c:#B0653A} .tc4{--c:#7E8B2E} .tc5{--c:#5F7A8C}
 .override{--c:var(--amber)}
 .overdue-badge{--c:var(--red)}
 .env-pending{--c:var(--gray)}
@@ -719,7 +725,14 @@ function toast(msg, isError) {
 function sevBadge(s) { return '<span class="badge tint sev sev-' + slug(s) + '">' + esc(s) + '</span>'; }
 function justBadge(f) { return f.justification ? '<span class="badge just" title="A written justification is recorded for this finding">Justified</span>' : ''; }
 function statusBadge(s) { return '<span class="badge tint st ' + ST_CLASS[s] + '">' + esc(s) + '</span>'; }
-function teamBadge(t, label) { return '<span class="badge ' + (t === CLOUD ? 'team-cloud' : 'team-other') + '">' + esc(t) + '</span>' + (label ? '<span>' + esc(label) + '</span>' : ''); }
+var TEAM_HUES = { 'Collections Team':0, 'Audit Team':1, 'Grievance Team':2, 'Sparc Team':4 };
+function teamHue(name) {
+  if (Object.prototype.hasOwnProperty.call(TEAM_HUES, name)) return TEAM_HUES[name];
+  var s = String(name == null ? '' : name), h = 0;
+  for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h % 6;
+}
+function teamBadge(t, label) { return '<span class="badge ' + (t === CLOUD ? 'team-cloud' : 'team-other tc' + teamHue(t)) + '">' + esc(t) + '</span>' + (label ? '<span>' + esc(label) + '</span>' : ''); }
 function overrideBadge(f) { return f.overridden ? ' <span class="badge tint override">Overridden</span>' : ''; }
 function envChip(e) {
   var cls = e.state === 'Fixed' ? 'tint env-fixed' : e.state === 'N/A' ? 'env-na' : 'tint env-pending';
