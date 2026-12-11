@@ -26,14 +26,14 @@ APPLICATIONS = [
 	("Fast Collect", "Collections Team", 0),
 	("Sparc", "Sparc Team", 0),
 	("Transact Explorer", "Cloud Team", 1),
-	("Finpage IL", "Ajay Arjun Team", 0),
-	("LOS", "Ajay Arjun Team", 0),
-	("LOS CT", "Ajay Arjun Team", 0),
-	("Scienaptic", "Ajay Arjun Team", 0),
-	("Svatantra Website", "Ajay Arjun Team", 0),
+	("Finpage IL", "Finpage IL Team", 0),
+	("LOS", "LOS Team", 0),
+	("LOS CT", "LOS Team", 0),
+	("Scienaptic", "Scienaptic Team", 0),
+	("Svatantra Website", "Svatantra Website Team", 0),
 	("Sampark", "Grievance Team", 0),
-	("Dice", "Katta Eswarsatwik Team", 0),
-	("Expenzing", "Katta Eswarsatwik Team", 0),
+	("Dice", "Dice Team", 0),
+	("Expenzing", "Expenzing Team", 0),
 ]
 
 
