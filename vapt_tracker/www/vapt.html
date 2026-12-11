@@ -545,6 +545,7 @@ var QUARTERS = [];
 var ME = { full_name: '', role: '', can_write: false, can_close: false, can_override_owner: false, can_add: false, restricted: true };
 var USER = '';
 var CLOUD = 'Cloud Team';
+var CLOUD_OWNERS = [];
 var TEAMS = [];
 var ENGINEERS = {};
 var APPS = [];
@@ -593,7 +594,7 @@ function api(method, args) {
 function applyBoot(b) {
   AS_OF = b.asOf; QUARTER = b.quarter; QUARTERS = (b.quarters && b.quarters.quarters) || [QUARTER];
   ME = b.user; USER = ME.full_name || ME.user;
-  CLOUD = b.cloudTeam; TEAMS = b.teams; ENGINEERS = b.engineers; APPS = b.apps;
+  CLOUD = b.cloudTeam; CLOUD_OWNERS = b.cloudOwners || []; TEAMS = b.teams; ENGINEERS = b.engineers; APPS = b.apps;
   if (b.vocab.justificationCategories) JUST_CATS = b.vocab.justificationCategories;
   SEVS = b.vocab.severities; STATUSES = b.vocab.statuses; ENV_STATES = b.vocab.envStates;
   SEV_RANK = {}; SEVS.forEach(function (s, i) { SEV_RANK[s] = i; });
@@ -627,7 +628,7 @@ function daysOverdue(f) { return diffDays(AS_OF, f.target); }
 var state = {
   findings: [],
   route: 'dashboard',
-  dash: { app:'', team:'', sev:'' },
+  dash: { app:'', owner:'', sev:'' },
   list: { app:'', sev:'', q:'', status:'' },
   openId: null
 };
@@ -647,7 +648,25 @@ function ownerReason(appId, type) {
   var app = appById(appId), team = ownerFor(app, type);
   if (app.cloudOwnsApplication) return app.name + ' is a special case. The ' + CLOUD + ' owns both its application-level and server-level findings.';
   if (type === 'Server') return 'The ' + CLOUD + ' owns server-level findings for every application.';
-  return 'Application-level finding. Owned by ' + team + '.';
+  return 'Application-level finding. Owned by ' + ownersFor(app, type, team).join(', ') + ' (' + team + ').';
+}
+
+/* ======================= Responsible owner (names) ======================= */
+// The team rule above still decides who owns a finding. These only pick the NAMES
+// to show: the server sends them (owners.py); this mirrors it for previews.
+function ownersFor(application, findingType, team) {
+  var app = typeof application === 'string' ? appById(application) : application;
+  team = team || ownerFor(app, findingType);
+  var names = team === CLOUD ? (app.cloudOwnsApplication ? app.owners : CLOUD_OWNERS) : (team === app.team ? app.owners : null);
+  return names && names.length ? names.slice() : (team ? [team] : []);
+}
+function ownerList(f) { return f.owners && f.owners.length ? f.owners : ownersFor(f.app, f.type, f.team); }
+function ownerText(f) { return ownerList(f).join(', '); }
+function hasOwner(f, name) { return !name || ownerList(f).indexOf(name) !== -1; }
+function ownerOptions() {
+  var seen = {}, out = [];
+  state.findings.forEach(function (f) { ownerList(f).forEach(function (n) { if (!seen[n]) { seen[n] = 1; out.push(n); } }); });
+  return out.sort();
 }
 
 /* ======================= History ======================= */
@@ -732,7 +751,8 @@ function teamHue(name) {
   for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
   return h % 6;
 }
-function teamBadge(t, label) { return '<span class="badge ' + (t === CLOUD ? 'team-cloud' : 'team-other tc' + teamHue(t)) + '">' + esc(t) + '</span>' + (label ? '<span>' + esc(label) + '</span>' : ''); }
+function teamBadge(t, label, text) { return '<span class="badge ' + (t === CLOUD ? 'team-cloud' : 'team-other tc' + teamHue(t)) + '"' + (text ? ' title="' + esc(t) + '"' : '') + '>' + esc(text || t) + '</span>' + (label ? '<span>' + esc(label) + '</span>' : ''); }
+function ownerBadge(f) { return teamBadge(f.team, null, ownerText(f)); }
 function overrideBadge(f) { return f.overridden ? ' <span class="badge tint override">Overridden</span>' : ''; }
 function envChip(e) {
   var cls = e.state === 'Fixed' ? 'tint env-fixed' : e.state === 'N/A' ? 'env-na' : 'tint env-pending';
@@ -765,7 +785,7 @@ function renderDashboard() {
     '<div class="view-head"><div><h1 id="viewTitle" tabindex="-1">Dashboard</h1><p class="sub">' + esc(QUARTER) + ' · as of ' + fmt(AS_OF) + '</p></div></div>' +
     '<form class="card filters" aria-label="Dashboard filters" onsubmit="return false">' +
       '<div class="field"><label for="dfApp">Application</label><select class="input" id="dfApp">' + opt('', 'All applications', !d.app) + APPS.map(function (a) { return opt(a.id, a.name, d.app === a.id); }).join('') + '</select></div>' +
-      '<div class="field"><label for="dfTeam">Responsible team</label><select class="input" id="dfTeam">' + opt('', 'All teams', !d.team) + TEAMS.map(function (t) { return opt(t, t, d.team === t); }).join('') + '</select></div>' +
+      '<div class="field"><label for="dfOwner">Responsible owner</label><select class="input" id="dfOwner">' + opt('', 'All owners', !d.owner) + ownerOptions().map(function (n) { return opt(n, n, d.owner === n); }).join('') + '</select></div>' +
       '<div class="field"><label for="dfSev">Severity</label><select class="input" id="dfSev">' + opt('', 'All severities', !d.sev) + SEVS.map(function (s) { return opt(s, s, d.sev === s); }).join('') + '</select></div>' +
     '</form><div id="dashBody"></div>';
   renderDashBody();
@@ -773,7 +793,7 @@ function renderDashboard() {
 
 function renderDashBody() {
   var d = state.dash;
-  var list = state.findings.filter(function (f) { return (!d.app || f.app === d.app) && (!d.team || f.team === d.team) && (!d.sev || f.sev === d.sev); });
+  var list = state.findings.filter(function (f) { return (!d.app || f.app === d.app) && hasOwner(f, d.owner) && (!d.sev || f.sev === d.sev); });
   var t = tally(list);
 
   var kpis = kpiLine(t);
@@ -789,7 +809,9 @@ function renderDashBody() {
 
   var legend = '<div class="legend" aria-hidden="true"><span><i class="lg closed"></i>Closed</span><span><i class="lg open"></i>Open</span><span><i class="lg overdue"></i>Overdue (striped)</span></div>';
   var sevRows = SEVS.map(function (s) { var x = tally(list.filter(function (f) { return f.sev === s; })); x.label = s; return x; });
-  var teamRows = TEAMS.map(function (tm) { var x = tally(list.filter(function (f) { return f.team === tm; })); x.label = tm; return x; });
+  var ownerLabels = []; list.forEach(function (f) { var n = ownerText(f); if (ownerLabels.indexOf(n) === -1) ownerLabels.push(n); });
+  var ownerRows = ownerLabels.map(function (n) { var x = tally(list.filter(function (f) { return ownerText(f) === n; })); x.label = n; return x; })
+    .sort(function (a, b) { return b.total - a.total || (a.label < b.label ? -1 : 1); });
 
   // Assessment progress (applications)
   var apps = APPS.filter(function (a) { return !d.app || a.id === d.app; });
@@ -808,7 +830,7 @@ function renderDashBody() {
   }).slice(0, 5);
   var attnHtml = attn.length ? '<ul class="attn">' + attn.map(function (f) {
     return '<li><button type="button" class="attn-btn" data-open="' + esc(f.id) + '">' +
-      '<span><span class="attn-title">' + esc(f.title) + '</span><span class="attn-meta">' + esc(f.id) + ' · ' + esc(appById(f.app).name) + ' · ' + teamBadge(f.team) + '</span></span>' +
+      '<span><span class="attn-title">' + esc(f.title) + '</span><span class="attn-meta">' + esc(f.id) + ' · ' + esc(appById(f.app).name) + ' · ' + ownerBadge(f) + '</span></span>' +
       '<span class="attn-right"><span class="badges">' + sevBadge(f.sev) + (f.status === 'Reopened' ? statusBadge('Reopened') : '') + '</span>' +
       (isOverdue(f) ? '<span class="overdue">' + plural(daysOverdue(f), 'day') + ' overdue</span>' : '<span class="muted">Due ' + fmt(f.target) + '</span>') + '</span></button></li>';
   }).join('') + '</ul>' : '<p class="empty">No open critical or high findings for this selection.</p>';
@@ -818,7 +840,7 @@ function renderDashBody() {
       '<section class="card card-pad" aria-labelledby="hSt"><div class="card-head"><h2 id="hSt">Findings by status</h2></div>' + statusChart + '</section>' +
       '<section class="card card-pad" aria-labelledby="hSev"><div class="card-head"><h2 id="hSev">Findings by severity</h2>' + legend + '</div><div class="srows">' + stackRows(sevRows) + '</div></section>' +
     '</div><div class="grid-2">' +
-      '<section class="card card-pad" aria-labelledby="hTeam"><div class="card-head"><h2 id="hTeam">Findings by responsible team</h2>' + legend + '</div><div class="srows">' + stackRows(teamRows) + '</div></section>' +
+      '<section class="card card-pad" aria-labelledby="hTeam"><div class="card-head"><h2 id="hTeam">Findings by responsible owner</h2>' + legend + '</div><div class="srows">' + stackRows(ownerRows) + '</div></section>' +
       '<div style="display:flex;flex-direction:column;gap:18px">' +
         '<section class="card card-pad" aria-labelledby="hProg"><div class="card-head"><h2 id="hProg">Assessment progress</h2><p class="hint">' + done + ' of ' + APPS.length + ' applications completed</p></div>' + segbar + statlist + '</section>' +
         '<section class="card card-pad" aria-labelledby="hAttn"><div class="card-head"><h2 id="hAttn">Needs attention</h2><p class="hint">Open critical and high, overdue first</p></div>' + attnHtml + '</section>' +
@@ -863,8 +885,8 @@ function renderApplications() {
     var crit = list.filter(function (f) { return f.sev === 'Critical'; }).length;
     var oa = ownerFor(a, 'Application'), os = ownerFor(a, 'Server');
     var wfw = oa === os
-      ? '<div class="wfw"><span class="row">' + teamBadge(oa, 'Application and server') + '</span></div>'
-      : '<div class="wfw"><span class="row">' + teamBadge(os, 'Server') + '</span><span class="row">' + teamBadge(oa, 'Application') + '</span></div>';
+      ? '<div class="wfw"><span class="row">' + teamBadge(oa, 'Application and server', ownersFor(a, 'Application', oa).join(', ')) + '</span></div>'
+      : '<div class="wfw"><span class="row">' + teamBadge(os, 'Server', ownersFor(a, 'Server', os).join(', ')) + '</span><span class="row">' + teamBadge(oa, 'Application', ownersFor(a, 'Application', oa).join(', ')) + '</span></div>';
     return '<tr class="clickable" tabindex="0" data-app="' + a.id + '" aria-label="' + esc(a.name) + ': show its findings">' +
       '<td><span class="cell-title">' + esc(a.name) + '</span><div class="cell-sub">' + a.id + '</div></td>' +
       '<td class="nowrap">' + esc(a.owner) + '</td><td>' + assessBadge(a.status) + '</td>' +
@@ -894,7 +916,7 @@ function renderFindings() {
     '<div class="card"><div class="statusbar" id="statusBar" role="group" aria-label="Filter by status"></div>' +
     '<p class="sr-only" id="ffCount" aria-live="polite"></p>' +
     '<div class="table-wrap"><table class="ftable"><caption class="sr-only">Findings, sorted by severity then target date. Press Enter on a row to open it.</caption><thead><tr>' +
-    '<th scope="col">Finding ID</th><th scope="col">Application</th><th scope="col">Vulnerability</th><th scope="col">Type</th><th scope="col">Severity</th><th scope="col">Responsible team</th><th scope="col">Status</th><th scope="col">UAT</th><th scope="col">Prod</th><th scope="col">Target date</th>' +
+    '<th scope="col">Finding ID</th><th scope="col">Application</th><th scope="col">Vulnerability</th><th scope="col">Type</th><th scope="col">Severity</th><th scope="col">Responsible owner</th><th scope="col">Status</th><th scope="col">UAT</th><th scope="col">Prod</th><th scope="col">Target date</th>' +
     '</tr></thead><tbody id="ffBody"></tbody></table></div></div>';
   if (!ME.can_add) { var ab = document.getElementById('addBtn'); if (ab) ab.parentNode.removeChild(ab); }
   renderFindingsBody();
@@ -935,7 +957,7 @@ function renderFindingsBody() {
       '<td class="cell-title">' + esc(f.title) + '</td>' +
       '<td>' + esc(f.type) + '</td>' +
       '<td>' + sevBadge(f.sev) + '</td>' +
-      '<td><div class="badges">' + teamBadge(f.team) + overrideBadge(f) + '</div></td>' +
+      '<td><div class="badges">' + ownerBadge(f) + overrideBadge(f) + '</div></td>' +
       '<td><div class="badges">' + statusBadge(f.status) + justBadge(f) + '</div></td>' +
       '<td>' + envCell(f.uat) + '</td><td>' + envCell(f.prod) + '</td>' +
       '<td class="nowrap">' + tgt + '</td></tr>';
@@ -962,7 +984,7 @@ function renderTeams() {
   }).join('');
 
   view.innerHTML =
-    '<div class="view-head"><div><h1 id="viewTitle" tabindex="-1">Team workload</h1><p class="sub">Findings assigned to each responsible team</p></div></div>' +
+    '<div class="view-head"><div><h1 id="viewTitle" tabindex="-1">Team workload</h1><p class="sub">Findings assigned to each team</p></div></div>' +
     '<section class="card card-pad" style="margin-bottom:18px" aria-labelledby="hCloud"><div class="card-head"><h2 id="hCloud">Cloud Team</h2><p class="hint">' + plural(cloud.length, 'finding') + ' assigned</p></div>' +
       '<div class="cloud-cards">' + cc(name + ' application findings', g1) + cc(name + ' server findings', g2) + cc('Other applications, server findings only', g3) + '</div>' +
       '<div class="callout" role="note" style="margin:0">' + INFO_ICON + '<p>The Cloud Team owns both application and server findings for ' + specialNames() + '. For every other application, the Cloud Team owns server findings only. Their application findings sit with the application teams below.</p></div></section>' +
@@ -996,7 +1018,7 @@ function renderDetail() {
   detailDlg.innerHTML =
     '<div class="dlg-head"><div><div class="dlg-ids">' + esc(f.id) + ' · ' + esc(app.id) + ' ' + esc(app.name) + '</div>' +
       '<h2 id="dlgTitle" tabindex="-1">' + esc(f.title) + '</h2>' +
-      '<div class="badges">' + sevBadge(f.sev) + statusBadge(f.status) + justBadge(f) + teamBadge(f.team) + overrideBadge(f) +
+      '<div class="badges">' + sevBadge(f.sev) + statusBadge(f.status) + justBadge(f) + ownerBadge(f) + overrideBadge(f) +
         (isOverdue(f) ? '<span class="badge tint overdue-badge">' + plural(daysOverdue(f), 'day') + ' overdue</span>' : '') + '</div></div>' +
       '<button type="button" class="icon-btn" data-close aria-label="Close">' + CLOSE_ICON + '</button></div>' +
     '<div class="dlg-body"><div class="dlg-grid">' +
@@ -1032,7 +1054,7 @@ function renderDetail() {
           '<p class="hint" id="envNote" style="margin-top:8px">' + (isClosed(f) ? 'Reopen the finding to change these.' : !ME.can_write ? 'Your role can view but not change these.' : 'Choosing Fixed sets the date to today. You can edit it.') + '</p></div>' +
         justPanel(f) +
         (ME.can_override_owner ? '<form class="panel" id="ownerForm" novalidate><h3 class="sec">Change owner</h3>' +
-          '<div class="field"><label for="ownerTeam">New responsible team</label><select class="input" id="ownerTeam">' + TEAMS.map(function (t) { return opt(t, t, t === f.team); }).join('') + '</select></div>' +
+          '<div class="field"><label for="ownerTeam">Move to team (the owner follows the team)</label><select class="input" id="ownerTeam">' + TEAMS.map(function (t) { return opt(t, t, t === f.team); }).join('') + '</select></div>' +
           '<div class="field"><label for="ownerReason">Reason (required)</label><textarea class="input" id="ownerReason" aria-describedby="ownerErr" placeholder="Why should another team own this finding?"></textarea><p class="field-err" id="ownerErr" role="alert"></p></div>' +
           '<button type="submit" class="btn btn-ghost btn-sm">Change owner</button></form>' : '') +
       '</div>' +
@@ -1092,7 +1114,7 @@ function addValues() {
 }
 function updatePreview() {
   var v = addValues(), team = ownerFor(v.app, v.type);
-  document.getElementById('afPreview').innerHTML = '<span>Responsible team will be set to <strong>' + esc(team) + '</strong>.</span>' + teamBadge(team) +
+  document.getElementById('afPreview').innerHTML = '<span>Responsible owner will be set to <strong>' + esc(ownersFor(v.app, v.type, team).join(', ')) + '</strong>.</span>' + teamBadge(team, null, ownersFor(v.app, v.type, team).join(', ')) +
     '<span class="hint" style="flex-basis:100%">Target date ' + fmt(addDays(today(), SLA[v.sev])) + ' (' + SLA[v.sev] + '-day ' + esc(v.sev) + ' SLA).</span>';
 }
 
@@ -1110,12 +1132,12 @@ var DPD_BUCKETS = [
 ];
 var CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 function sumDefaults() { return { application:'All', type:'All', title:'All', severity:'All', status:'All', reported:'All', aging:'>180D' }; }
-function dpdDefaults() { return { application:'All', severity:'All', team:'All', status:'Not closed', bucket:'overdue', order:'desc', page:1 }; }
+function dpdDefaults() { return { application:'All', severity:'All', owner:'All', status:'Not closed', bucket:'overdue', order:'desc', page:1 }; }
 state.sum = { det: sumDefaults(), dpd: dpdDefaults(), page: 1, rev: { key:'total', dir:-1 }, age: { key:'application', dir:1 }, closed: {}, data: null };
 
 function sumFindings() {
   var d = state.dash;
-  return state.findings.filter(function (f) { return (!d.app || f.app === d.app) && (!d.team || f.team === d.team) && (!d.sev || f.sev === d.sev); });
+  return state.findings.filter(function (f) { return (!d.app || f.app === d.app) && hasOwner(f, d.owner) && (!d.sev || f.sev === d.sev); });
 }
 function sumBuild() {
   if (!window.VaptData) return null;
@@ -1135,7 +1157,7 @@ function renderSummary() {
     '<div class="view-head"><div><h1 id="viewTitle" tabindex="-1">Summary</h1><p class="sub">' + esc(QUARTER) + ' · as of ' + fmt(AS_OF) + '</p></div></div>' +
     '<form class="card filters" aria-label="Summary filters" onsubmit="return false">' +
       '<div class="field"><label for="sfApp">Application</label><select class="input" id="sfApp">' + opt('', 'All applications', !d.app) + APPS.map(function (a) { return opt(a.id, a.name, d.app === a.id); }).join('') + '</select></div>' +
-      '<div class="field"><label for="sfTeam">Responsible team</label><select class="input" id="sfTeam">' + opt('', 'All teams', !d.team) + TEAMS.map(function (t) { return opt(t, t, d.team === t); }).join('') + '</select></div>' +
+      '<div class="field"><label for="sfOwner">Responsible owner</label><select class="input" id="sfOwner">' + opt('', 'All owners', !d.owner) + ownerOptions().map(function (n) { return opt(n, n, d.owner === n); }).join('') + '</select></div>' +
       '<div class="field"><label for="sfSev">Severity</label><select class="input" id="sfSev">' + opt('', 'All severities', !d.sev) + SEVS.map(function (s) { return opt(s, s, d.sev === s); }).join('') + '</select></div>' +
     '</form><div id="sumBody"></div>';
   renderSumBody();
@@ -1268,7 +1290,7 @@ function dpdBase() {
   return sumFindings().filter(function (f) {
     if (q.application !== 'All' && f.app !== q.application) return false;
     if (q.severity !== 'All' && f.sev !== q.severity) return false;
-    if (q.team !== 'All' && f.team !== q.team) return false;
+    if (q.owner !== 'All' && !hasOwner(f, q.owner)) return false;
     if (q.status === 'Not closed' ? isClosed(f) : f.status !== q.status) return false;
     return true;
   });
@@ -1297,18 +1319,18 @@ function sumDpd() {
   var filters = '<form class="det-filters" aria-label="Aging past target filters" onsubmit="return false">' +
     sel('dpApp', 'Application Name', 'All', appItems, q.application) +
     sel('dpSev', 'Severity', 'All', pair(SEVS), q.severity) +
-    sel('dpTeam', 'Responsible team', 'All', pair(TEAMS), q.team) +
+    sel('dpOwner', 'Responsible owner', 'All', pair(ownerOptions()), q.owner) +
     '<div class="field"><label for="dpStatus">Status</label><select class="input" id="dpStatus">' + opt('Not closed', 'Not closed (all open)', q.status === 'Not closed') +
       STATUSES.filter(function (x) { return x !== 'Closed'; }).map(function (x) { return opt(x, x, q.status === x); }).join('') + '</select></div>' +
   '</form>';
   var th = function (h) { return '<th scope="col" style="padding:0"><span class="th-static" style="display:block">' + h + '</span></th>'; };
-  var head = ['Finding ID', 'Application Name', 'Vulnerability Name', 'Severity', 'Responsible team', 'Target date'].map(th).join('') +
+  var head = ['Finding ID', 'Application Name', 'Vulnerability Name', 'Severity', 'Responsible owner', 'Target date'].map(th).join('') +
     '<th scope="col" aria-sort="' + (q.order === 'asc' ? 'ascending' : 'descending') + '" style="padding:0"><button type="button" class="th-btn" data-dpd-order="1" style="padding:9px 14px">Days past target<span class="arr" aria-hidden="true">' + (q.order === 'asc' ? '▲' : '▼') + '</span></button></th>' + th('Status');
   var body = slice.length ? slice.map(function (f) {
     var n = dpdOf(f);
     return '<tr class="clickable" tabindex="0" data-open="' + esc(f.id) + '" aria-label="' + esc(f.id + ', ' + f.title + ', ' + (n === null ? 'no target date' : n + ' days past target')) + '">' +
       '<td class="nowrap">' + esc(f.id) + '</td><td>' + esc(appById(f.app).name) + '</td><td class="title-cell">' + esc(f.title) + '</td>' +
-      '<td class="nowrap">' + sevDot(f.sev) + '</td><td>' + esc(f.team || '') + '</td><td class="nowrap">' + (f.target ? fmt(f.target) : DASH_EN) + '</td>' +
+      '<td class="nowrap">' + sevDot(f.sev) + '</td><td>' + esc(ownerText(f)) + '</td><td class="nowrap">' + (f.target ? fmt(f.target) : DASH_EN) + '</td>' +
       '<td class="num">' + (n === null ? DASH_EN : n > 60 ? '<span class="overdue"><strong>' + n + '</strong></span>' : '<strong>' + n + '</strong>') + '</td>' +
       '<td class="nowrap">' + esc(f.status) + '</td></tr>';
   }).join('') : '<tr><td colspan="8" class="empty">No findings in this range. Choose another range, or press Clear filters.</td></tr>';
@@ -1338,10 +1360,10 @@ function refreshDpd() {
 }
 function dpdCsv(rows) {
   function q(v) { v = String(v == null ? '' : v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
-  var head = ['Finding ID', 'Application', 'Vulnerability', 'Severity', 'Responsible team', 'Target date', 'Days past target', 'Status'];
+  var head = ['Finding ID', 'Application', 'Vulnerability', 'Severity', 'Responsible owner', 'Target date', 'Days past target', 'Status'];
   return [head.map(q).join(',')].concat(rows.map(function (f) {
     var n = dpdOf(f);
-    return [f.id, appById(f.app).name, f.title, f.sev, f.team || '', f.target || '', n === null ? '' : n, f.status].map(q).join(',');
+    return [f.id, appById(f.app).name, f.title, f.sev, ownerText(f), f.target || '', n === null ? '' : n, f.status].map(q).join(',');
   })).join('\r\n');
 }
 
@@ -1366,13 +1388,13 @@ function refreshDetails() {
   if (act) { var el = document.getElementById(act); if (el && !el.disabled) el.focus(); }
 }
 
-var DPD_IDS = { dpApp:'application', dpSev:'severity', dpTeam:'team', dpStatus:'status', dpOrder:'order' };
+var DPD_IDS = { dpApp:'application', dpSev:'severity', dpOwner:'owner', dpStatus:'status', dpOrder:'order' };
 var DET_IDS = { dtApp:'application', dtType:'type', dtTitle:'title', dtSev:'severity', dtStatus:'status', dtRep:'reported', dtAge:'aging' };
 view.addEventListener('change', function (e) {
   var id = e.target.id;
-  if (id === 'sfApp' || id === 'sfTeam' || id === 'sfSev') {
+  if (id === 'sfApp' || id === 'sfOwner' || id === 'sfSev') {
     var d = state.dash, v = e.target.value;
-    if (id === 'sfApp') d.app = v; else if (id === 'sfTeam') d.team = v; else d.sev = v;
+    if (id === 'sfApp') d.app = v; else if (id === 'sfOwner') d.owner = v; else d.sev = v;
     state.sum.page = 1; state.sum.dpd.page = 1; renderSumBody(); return;
   }
   if (DET_IDS[id]) { state.sum.det[DET_IDS[id]] = e.target.value; state.sum.page = 1; refreshDetails(); return; }
@@ -1496,17 +1518,17 @@ function reportDetailHtml(d) {
       cell(ch ? 'red' : '', 'Critical and high open', ch, ch ? plural(ch, 'finding') + ' to fix first' : 'None open') +
       cell('', 'Closed', d.findings.length - open, d.findings.length - open ? 'Verified and finished' : 'Nothing verified yet') + '</ul></section>' +
     '<section class="tbl-card" aria-label="Findings in this report" style="margin-bottom:18px"><div class="tbl-wrap" tabindex="0" role="region" aria-label="Findings table"><table class="sum-table"><thead><tr>' +
-    ['ID', 'Finding', 'Severity', 'CVSS', 'Status', 'Responsible team', 'Target date'].map(function (h) { return '<th scope="col" style="padding:9px 14px;text-align:left">' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    ['ID', 'Finding', 'Severity', 'CVSS', 'Status', 'Responsible owner', 'Target date'].map(function (h) { return '<th scope="col" style="padding:9px 14px;text-align:left">' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
     (d.findings.length ? d.findings.map(function (f) {
       var can = !!byId(f.id);
       return '<tr' + (can ? ' class="clickable" tabindex="0" data-open="' + esc(f.id) + '"' : '') + '><td style="text-align:left" class="nowrap">' + esc(f.vendorId || f.id) + '</td><td style="text-align:left;white-space:normal;min-width:220px">' + esc(f.title) + '</td>' +
         '<td style="text-align:left" class="nowrap">' + sevDot(f.severity) + '</td><td style="text-align:left">' + (f.cvss === null || f.cvss === undefined ? '–' : esc(f.cvss)) + '</td>' +
-        '<td style="text-align:left" class="nowrap">' + esc(f.status) + '</td><td style="text-align:left">' + esc(f.team || '–') + '</td><td style="text-align:left" class="nowrap">' + fmt(f.target) + '</td></tr>';
+        '<td style="text-align:left" class="nowrap">' + esc(f.status) + '</td><td style="text-align:left">' + esc((f.owners && f.owners.length ? f.owners.join(', ') : f.team) || '–') + '</td><td style="text-align:left" class="nowrap">' + fmt(f.target) + '</td></tr>';
     }).join('') : '<tr><td colspan="7" class="empty">No findings are recorded for this report, or none are visible to you.</td></tr>') + '</tbody></table></div></section>' +
     d.findings.map(function (f) {
       return '<article class="rep-finding" aria-label="' + esc(f.title) + '"><h3>' + esc((f.vendorId ? f.vendorId + '. ' : '') + f.title) + '</h3>' +
         '<div class="rep-line"><span>' + sevDot(f.severity) + '</span>' + (f.cvss !== null && f.cvss !== undefined ? '<span>CVSS ' + esc(f.cvss) + (f.vector ? ' (' + esc(f.vector) + ')' : '') + '</span>' : '') +
-        '<span>' + esc(f.type) + ' finding</span><span>Status: ' + esc(f.status) + '</span>' + (f.team ? '<span>Team: ' + esc(f.team) + '</span>' : '') + '</div>' +
+        '<span>' + esc(f.type) + ' finding</span><span>Status: ' + esc(f.status) + '</span>' + (f.team ? '<span>Responsible owner: ' + esc(f.owners && f.owners.length ? f.owners.join(', ') : f.team) + '</span>' : '') + '</div>' +
         (f.cause || f.impact || f.responsibility || f.difficulty ? '<div class="rep-line">' + [['Cause', f.cause], ['Impact', f.impact], ['Responsibility', f.responsibility], ['Difficulty', f.difficulty]].filter(function (x) { return x[1]; }).map(function (x) { return '<span>' + x[0] + ': ' + esc(x[1]) + '</span>'; }).join('') + '</div>' : '') +
         (f.description ? '<h4>Description</h4><p>' + esc(f.description) + '</p>' : '') +
         (f.recommendation ? '<h4>Recommendation</h4><p>' + esc(f.recommendation) + '</p>' : '') +
@@ -1635,7 +1657,7 @@ function refresh() {
 /* ======================= Events ======================= */
 view.addEventListener('change', function (e) {
   var id = e.target.id, v = e.target.value;
-  if (id === 'dfApp') state.dash.app = v; else if (id === 'dfTeam') state.dash.team = v; else if (id === 'dfSev') state.dash.sev = v;
+  if (id === 'dfApp') state.dash.app = v; else if (id === 'dfOwner') state.dash.owner = v; else if (id === 'dfSev') state.dash.sev = v;
   else if (id === 'ffApp') state.list.app = v; else if (id === 'ffSev') state.list.sev = v;
   else return;
   if (id.indexOf('df') === 0) { state.sum.dpd.page = 1; renderDashBody(); } else renderFindingsBody();

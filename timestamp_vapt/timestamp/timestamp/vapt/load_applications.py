@@ -4,12 +4,18 @@ Run (safe to repeat; existing records are left as they are):
 
     bench --site site1.local execute timestamp.timestamp.vapt.load_applications.run
 
-Teams are User Groups. Missing ones are created empty: add their members
-afterwards from the User Group form (User Group list > open the team).
+- Adds only applications that are missing. Names are matched ignoring case,
+  spaces and hyphens, plus the aliases in owners.py ("Transact Explorer" is
+  Temenos (Transact Explorer), the long CGRM name is CGRM), so nothing is
+  duplicated. Existing applications and their findings are never changed.
+- Teams are User Groups. Missing ones are created empty: add their members
+  afterwards from the User Group form (User Group list > open the team).
+- Responsible owner names are not stored here; they come from owners.py.
 """
 
 import frappe
 
+from timestamp.timestamp.vapt.owners import name_key, same_application_keys
 from timestamp.timestamp.vapt.utils import TEAM_DOCTYPE, get_cloud_team
 
 # (application name, owning team, cloud team owns application findings too)
@@ -20,6 +26,14 @@ APPLICATIONS = [
 	("Fast Collect", "Collections Team", 0),
 	("Sparc", "Sparc Team", 0),
 	("Transact Explorer", "Cloud Team", 1),
+	("Finpage IL", "Ajay Arjun Team", 0),
+	("LOS", "Ajay Arjun Team", 0),
+	("LOS CT", "Ajay Arjun Team", 0),
+	("Scienaptic", "Ajay Arjun Team", 0),
+	("Svatantra Website", "Ajay Arjun Team", 0),
+	("Sampark", "Grievance Team", 0),
+	("Dice", "Katta Eswarsatwik Team", 0),
+	("Expenzing", "Katta Eswarsatwik Team", 0),
 ]
 
 
@@ -34,15 +48,23 @@ def ensure_team(team):
 
 def run():
 	frappe.set_user("Administrator")
-	get_cloud_team()  # fails early with a clear message if the setting is wrong
+	cloud = get_cloud_team()  # fails early with a clear message if the setting is wrong
 	teams_created, apps_created, apps_existing = [], [], []
 
+	# key -> existing application name, so "Fast collect" finds "Fast Collect"
+	existing = {}
+	for app in frappe.get_all("VAPT Application", pluck="name"):
+		for k in same_application_keys(app):
+			existing.setdefault(k, app)
+
 	for name, team, cloud_owns in APPLICATIONS:
+		if name_key(name) in existing:
+			apps_existing.append(existing[name_key(name)])
+			continue
+		if team == "Cloud Team":
+			team = cloud
 		if ensure_team(team):
 			teams_created.append(team)
-		if frappe.db.exists("VAPT Application", name):
-			apps_existing.append(name)
-			continue
 		frappe.get_doc(
 			{
 				"doctype": "VAPT Application",
@@ -53,6 +75,8 @@ def run():
 			}
 		).insert(ignore_permissions=True)
 		apps_created.append(name)
+		for k in same_application_keys(name):
+			existing.setdefault(k, name)
 
 	frappe.db.commit()
 	print("Teams created:", ", ".join(teams_created) or "none")

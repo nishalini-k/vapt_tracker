@@ -12,6 +12,7 @@ from frappe import _
 from frappe.utils import cint, flt, get_datetime, getdate, nowdate
 
 from timestamp.timestamp.vapt import queries, report_parser
+from timestamp.timestamp.vapt.owners import CLOUD_OWNERS, owner_names, owners_for_application
 from timestamp.timestamp.vapt.rules import (
 	JUSTIFICATION_CATEGORIES,
 	CAUSES,
@@ -93,6 +94,7 @@ def _app_rows(quarter):
 				"name": r.name,
 				"owner": owner_name or (r.application_owner or ""),
 				"team": r.application_team,
+				"owners": owners_for_application(r.name),
 				"status": ASSESSMENT_LABEL.get(statuses.get(r.name), "Not started"),
 				"host": _host(r.name),
 				"appType": r.application_type or "Web Application",
@@ -148,6 +150,22 @@ def _finding_rows(quarter, app_index):
 	for u in {r.justification_by for r in rows if r.justification_by}:
 		full_names.setdefault(u, frappe.db.get_value("User", u, "full_name") or u)
 
+	# Responsible Owner names come from owners.py, resolved from each finding's application
+	cloud = get_cloud_team()
+	app_info = {
+		a.name: a
+		for a in frappe.get_all(
+			"VAPT Application", fields=["name", "application_team", "cloud_owns_application_findings"]
+		)
+	}
+
+	def _owners(r):
+		a = app_info.get(r.application) or frappe._dict()
+		return owner_names(
+			r.application, r.responsible_team, a.application_team, cloud,
+			cint(a.cloud_owns_application_findings),
+		)
+
 	history = {}
 	for log in logs:
 		when = get_datetime(log.logged_on) if log.logged_on else None
@@ -196,6 +214,7 @@ def _finding_rows(quarter, app_index):
 				"responsibility": r.responsibility or "",
 				"difficulty": r.difficulty or "",
 				"team": r.responsible_team,
+				"owners": _owners(r),
 				"engineer": engineers.get(r.assigned_engineer, r.assigned_engineer or ""),
 				"engineerUser": r.assigned_engineer or "",
 				"overridden": bool(cint(r.owner_overridden)),
@@ -262,6 +281,7 @@ def bootstrap(quarter=None):
 		"quarters": queries.get_quarters(),
 		"user": current_user_profile(),
 		"cloudTeam": cloud,
+		"cloudOwners": list(CLOUD_OWNERS),
 		"teams": teams,
 		"engineers": engineers,
 		"apps": apps,
@@ -765,7 +785,18 @@ def get_report(name):
 	"""One assessment with its findings in full, for the report view and printing."""
 	frappe.has_permission("VAPT Assessment", "read", doc=name, throw=True)
 	a = frappe.get_doc("VAPT Assessment", name)
-	app = frappe.db.get_value("VAPT Application", a.application, ["application_name", "application_team"], as_dict=True)
+	app = frappe.db.get_value(
+		"VAPT Application", a.application,
+		["application_name", "application_team", "cloud_owns_application_findings"], as_dict=True,
+	)
+	cloud = get_cloud_team()
+
+	def _owners(r):
+		return owner_names(
+			a.application, r.responsible_team, app.application_team if app else None, cloud,
+			cint(app.cloud_owns_application_findings) if app else 0,
+		)
+
 	rows = frappe.get_list(
 		"VAPT Finding",
 		filters={"assessment": name},
@@ -803,6 +834,7 @@ def get_report(name):
 			{
 				"id": r.name, "vendorId": r.vendor_finding_id or "", "title": r.title, "severity": r.severity, "status": r.status,
 				"type": r.finding_type, "cvss": r.cvss_score, "vector": r.cvss_vector or "", "team": r.responsible_team or "",
+				"owners": _owners(r),
 				"target": str(r.target_date or ""), "identified": str(r.date_identified or ""), "item": r.affected_item or "",
 				"description": r.description or "", "recommendation": r.recommendation or "", "cause": r.cause or "",
 				"impact": r.impact or "", "difficulty": r.difficulty or "", "responsibility": r.responsibility or "",
