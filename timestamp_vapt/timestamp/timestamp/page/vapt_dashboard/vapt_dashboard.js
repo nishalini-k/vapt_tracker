@@ -11,7 +11,7 @@
 // ======================================================
 
 // Change this whenever vapt_dashboard.css or vaptData.js changes (browser cache).
-const VAPT_ASSET_VERSION = "2026.12.11-3";
+const VAPT_ASSET_VERSION = "2026.12.14-1";
 
 frappe.pages["vapt-dashboard"].on_page_load = function (wrapper) {
 	vapt_dashboard_mount(wrapper);
@@ -486,7 +486,7 @@ function renderApplications() {
       : '<div class="wfw"><span class="row">' + teamBadge(os, 'Server', ownersFor(a, 'Server', os).join(', ')) + '</span><span class="row">' + teamBadge(oa, 'Application', ownersFor(a, 'Application', oa).join(', ')) + '</span></div>';
     return '<tr class="clickable" tabindex="0" data-app="' + a.id + '" aria-label="' + esc(a.name) + ': show its findings">' +
       '<td><span class="cell-title">' + esc(a.name) + '</span><div class="cell-sub">' + a.id + '</div></td>' +
-      '<td class="nowrap">' + esc(a.owner) + '</td><td>' + assessBadge(a.status) + '</td>' +
+      '<td class="nowrap">' + esc(a.owners && a.owners.length ? a.owners.join(', ') : a.owner) + '</td><td>' + assessBadge(a.status) + '</td>' +
       '<td class="num">' + list.length + '</td><td class="num">' + open + '</td>' +
       '<td class="num">' + (crit ? '<span class="crit-pos">' + crit + '</span>' : '0') + '</td>' +
       '<td>' + wfw + '</td><td class="nowrap">' + fmt(a.nextAssessment) + '</td></tr>';

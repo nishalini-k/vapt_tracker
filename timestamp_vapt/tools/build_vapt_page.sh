@@ -65,7 +65,7 @@ cat > "$PAGE/vapt_dashboard.js" <<EOF
 // ======================================================
 
 // Change this whenever vapt_dashboard.css or vaptData.js changes (browser cache).
-const VAPT_ASSET_VERSION = "2026.12.11-3";
+const VAPT_ASSET_VERSION = "2026.12.14-1";
 
 frappe.pages["vapt-dashboard"].on_page_load = function (wrapper) {
 	vapt_dashboard_mount(wrapper);
