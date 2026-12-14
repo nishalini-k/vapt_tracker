@@ -321,6 +321,7 @@ class VAPTFinding(Document):
 		return self.status
 
 	def set_environment(self, env, state, fixed_on=None):
+		env = (env or "").strip().lower()  # the tracker page sends "UAT" / "Prod"
 		if env not in ("uat", "prod"):
 			frappe.throw(_("Environment must be uat or prod."))
 		if state not in ("Pending", "Fixed", "N/A"):
