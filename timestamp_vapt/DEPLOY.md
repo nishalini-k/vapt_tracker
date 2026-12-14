@@ -119,7 +119,7 @@ The status flow (states, who may make each move, evidence and Prod conditions) i
 bench --site site1.local execute timestamp.timestamp.vapt.workflow.run
 ```
 
-Running it again leaves an existing workflow as it is. To rebuild it from the file (this replaces changes made in Desk): `--kwargs "{'reset': 1}"`. Change the flow without code in Desk at **/app/workflow/VAPT Finding Status**. If the workflow is switched off, the built-in rules in the finding controller apply instead.
+Running it again leaves an existing workflow as it is. Each status and each move is one row: the row's role is All, and the row's condition says which roles may make the move. To rebuild it from the file (this replaces changes made in Desk): `--kwargs "{'reset': 1}"`. Change the flow without code in Desk at **/app/workflow/VAPT Finding Status**. If the workflow is switched off, the built-in rules in the finding controller apply instead.
 
 ## Undo (if needed)
 

@@ -7,7 +7,7 @@ save, from the Desk form and from the tracker page alike.
 
 Create it once (safe to repeat; an existing workflow is left as it is):
     bench --site site1.local execute timestamp.timestamp.vapt.workflow.run
-Rebuild it from this file, replacing edits made in Desk:
+Rebuild it from this file (one row per status and per move), replacing edits made in Desk:
     bench --site site1.local execute timestamp.timestamp.vapt.workflow.run --kwargs "{'reset': 1}"
 """
 
@@ -21,17 +21,35 @@ WORKFLOW_NAME = "VAPT Finding Status"
 DOCTYPE = "VAPT Finding"
 STATE_FIELD = "status"
 
+# Frappe takes one role per row. So that every status and every move is a
+# single row, each row is open to "All" (every user has it) and who may make
+# the move is checked in the row's condition, with one check for several roles.
+ALLOWED_ROLE = "All"
 TEAM = (ENGINEER_ROLE, COORDINATOR_ROLE, "System Manager")  # engineer of the owning team, or coordinator
 COORD = (COORDINATOR_ROLE, "System Manager")
 
-# state -> (indicator style, roles that may edit the finding while it is in this state)
+
+def has_any_role(roles):
+	"""A workflow condition: true when the current user has any of these roles."""
+	names = ", ".join(f'"{r}"' for r in roles)
+	return (
+		'frappe.db.get_value("Has Role", {"parent": frappe.session.user, "parenttype": "User", '
+		f'"role": ["in", [{names}]]}}, "name")'
+	)
+
+
+TEAM_CAN = has_any_role(TEAM)
+COORD_CAN = has_any_role(COORD)
+ACCESS_CHECKS = (TEAM_CAN, COORD_CAN)
+
+# state -> (indicator style, role that may edit the finding in the Desk form while in this state)
 STATES = (
-	("Open", "Warning", TEAM),
-	("Addressed", "Info", TEAM),
-	("Moved to revalidation", "Primary", TEAM),
-	("Reconfirmation", "Primary", TEAM),
-	("Reopened", "Danger", TEAM),
-	("Closed", "Success", COORD),
+	("Open", "Warning", ALLOWED_ROLE),
+	("Addressed", "Info", ALLOWED_ROLE),
+	("Moved to revalidation", "Primary", ALLOWED_ROLE),
+	("Reconfirmation", "Primary", ALLOWED_ROLE),
+	("Reopened", "Danger", ALLOWED_ROLE),
+	("Closed", "Success", COORDINATOR_ROLE),
 )
 
 EVIDENCE = (
@@ -40,23 +58,28 @@ EVIDENCE = (
 )
 PROD_DONE = 'doc.prod_state in ("Fixed", "N/A")'
 
-# (from, action, to, roles, condition)
+# (from, action, to, who, extra requirement)
 TRANSITIONS = (
-	("Open", "Mark Addressed", "Addressed", TEAM, None),
-	("Open", "Send for Revalidation", "Moved to revalidation", TEAM, EVIDENCE),
-	("Addressed", "Back to Open", "Open", TEAM, None),
-	("Addressed", "Send for Revalidation", "Moved to revalidation", TEAM, EVIDENCE),
-	("Moved to revalidation", "Back to Addressed", "Addressed", TEAM, None),
-	("Moved to revalidation", "Reconfirm", "Reconfirmation", COORD, None),
-	("Moved to revalidation", "Reopen", "Reopened", COORD, None),
-	("Reconfirmation", "Close", "Closed", COORD, PROD_DONE),
-	("Reconfirmation", "Reopen", "Reopened", COORD, None),
-	("Reopened", "Mark Addressed", "Addressed", TEAM, None),
-	("Reopened", "Send for Revalidation", "Moved to revalidation", TEAM, EVIDENCE),
-	("Closed", "Reopen", "Reopened", COORD, None),
+	("Open", "Mark Addressed", "Addressed", TEAM_CAN, None),
+	("Open", "Send for Revalidation", "Moved to revalidation", TEAM_CAN, EVIDENCE),
+	("Addressed", "Back to Open", "Open", TEAM_CAN, None),
+	("Addressed", "Send for Revalidation", "Moved to revalidation", TEAM_CAN, EVIDENCE),
+	("Moved to revalidation", "Back to Addressed", "Addressed", TEAM_CAN, None),
+	("Moved to revalidation", "Reconfirm", "Reconfirmation", COORD_CAN, None),
+	("Moved to revalidation", "Reopen", "Reopened", COORD_CAN, None),
+	("Reconfirmation", "Close", "Closed", COORD_CAN, PROD_DONE),
+	("Reconfirmation", "Reopen", "Reopened", COORD_CAN, None),
+	("Reopened", "Mark Addressed", "Addressed", TEAM_CAN, None),
+	("Reopened", "Send for Revalidation", "Moved to revalidation", TEAM_CAN, EVIDENCE),
+	("Closed", "Reopen", "Reopened", COORD_CAN, None),
 )
 
-# Plain-language reasons shown when a move exists but its condition is not met
+
+def condition_for(who, extra):
+	return f"{who} and ({extra})" if extra else who
+
+
+# Plain-language reasons shown when a move is allowed for the user but its requirement is not met
 CONDITION_MESSAGES = {
 	EVIDENCE: "Attach evidence of the fix to the finding first.",
 	PROD_DONE: "Set Prod to Fixed or N/A first.",
@@ -69,7 +92,7 @@ CONDITION_MESSAGES = {
 def run(reset=0):
 	"""Create the workflow states, actions and the workflow itself."""
 	made_states, made_actions = [], []
-	for state, style, _roles in STATES:
+	for state, style, _role in STATES:
 		if not frappe.db.exists("Workflow State", state):
 			frappe.get_doc({"doctype": "Workflow State", "workflow_state_name": state, "style": style}).insert(
 				ignore_permissions=True
@@ -95,22 +118,21 @@ def run(reset=0):
 		wf.send_email_alert = 0
 		wf.set("states", [])
 		wf.set("transitions", [])
-		for state, _style, roles in STATES:
-			for role in roles:
-				wf.append("states", {"state": state, "doc_status": "0", "allow_edit": role})
-		for src, action, dst, roles, condition in TRANSITIONS:
-			for role in roles:
-				wf.append(
-					"transitions",
-					{
-						"state": src,
-						"action": action,
-						"next_state": dst,
-						"allowed": role,
-						"allow_self_approval": 1,
-						"condition": condition,
-					},
-				)
+		for state, _style, role in STATES:
+			# optional: Frappe makes no Workflow Action to-dos for it (emails are off too)
+			wf.append("states", {"state": state, "doc_status": "0", "allow_edit": role, "is_optional_state": 1})
+		for src, action, dst, who, extra in TRANSITIONS:
+			wf.append(
+				"transitions",
+				{
+					"state": src,
+					"action": action,
+					"next_state": dst,
+					"allowed": ALLOWED_ROLE,
+					"allow_self_approval": 1,
+					"condition": condition_for(who, extra),
+				},
+			)
 		if exists:
 			wf.save(ignore_permissions=True)
 		else:
@@ -140,11 +162,26 @@ def _condition_met(transition, doc):
 	return is_transition_condition_satisfied(transition, doc)
 
 
-def moves_for(doc, user=None):
-	"""Every move the user's roles allow from the finding's current status.
+def _split_condition(condition):
+	"""Split "<who> and (<requirement>)" into its two parts.
 
-	Returns [{"status", "action", "blocked"}]; blocked is None when the move can
-	be made now, otherwise the reason it cannot (its condition is not met)."""
+	A condition written another way in Desk is treated as all requirement."""
+	condition = (condition or "").strip()
+	for who in ACCESS_CHECKS:
+		if condition == who:
+			return who, None
+		prefix = who + " and ("
+		if condition.startswith(prefix) and condition.endswith(")"):
+			return who, condition[len(prefix) : -1]
+	return None, condition or None
+
+
+def moves_for(doc, user=None):
+	"""Every move the current user may make from the finding's current status.
+
+	Returns [{"status", "action", "blocked"}]. A move whose access check fails is
+	left out; blocked is the reason when the user has access but the move's
+	requirement (evidence, Prod fixed) is not met yet, otherwise None."""
 	workflow = active_workflow()
 	if not workflow:
 		return None
@@ -153,15 +190,17 @@ def moves_for(doc, user=None):
 	for t in workflow.transitions:
 		if t.state != doc.get(STATE_FIELD) or t.allowed not in roles:
 			continue
-		ok = _condition_met(t, doc)
+		if _condition_met(t, doc):
+			blocked = None
+		else:
+			who, extra = _split_condition(t.condition)
+			if who and not _condition_met(frappe._dict(condition=who), doc):
+				continue  # this user has no access to the move
+			blocked = _(CONDITION_MESSAGES.get(extra, "The workflow condition for this move is not met."))
 		current = moves.get(t.next_state)
 		if current and current["blocked"] is None:
 			continue
-		moves[t.next_state] = {
-			"status": t.next_state,
-			"action": t.action,
-			"blocked": None if ok else _(CONDITION_MESSAGES.get(t.condition, "The workflow condition for this move is not met.")),
-		}
+		moves[t.next_state] = {"status": t.next_state, "action": t.action, "blocked": blocked}
 	return list(moves.values())
 
 
