@@ -111,6 +111,16 @@ bench --site site1.local execute timestamp.timestamp.vapt.api.bootstrap
 
 Then in the browser: open `/app/vapt-dashboard`, switch views, open a finding, change a status, import a PDF report.
 
+## Status workflow (Frappe Workflow "VAPT Finding Status")
+
+The status flow (states, who may make each move, evidence and Prod conditions) is a Frappe Workflow, created by `vapt/workflow.py`. Create it once after copying the files:
+
+```bash
+bench --site site1.local execute timestamp.timestamp.vapt.workflow.run
+```
+
+Running it again leaves an existing workflow as it is. To rebuild it from the file (this replaces changes made in Desk): `--kwargs "{'reset': 1}"`. Change the flow without code in Desk at **/app/workflow/VAPT Finding Status**. If the workflow is switched off, the built-in rules in the finding controller apply instead.
+
 ## Undo (if needed)
 
 ```bash

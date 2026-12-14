@@ -17,6 +17,7 @@ from timestamp.timestamp.vapt.rules import (
 	parse_cvss_vector,
 	severity_from_cvss,
 )
+from timestamp.timestamp.vapt.workflow import active_workflow, blocked_reason
 from timestamp.timestamp.vapt.utils import (
 	dump_json,
 	get_application_ownership,
@@ -229,21 +230,19 @@ class VAPTFinding(Document):
 
 		skip = frappe.flags.in_import or frappe.flags.in_install or frappe.flags.in_patch
 		if not skip and old != new:
-			if is_manager() and not is_coordinator():
-				frappe.throw(_("A VAPT Manager has read-only access."), frappe.PermissionError)
-			if new in COORDINATOR_ONLY_STATUSES and not is_coordinator():
-				frappe.throw(
-					_("Only a VAPT Coordinator can set a finding to {0}. Set it to Addressed and the coordinator will take it forward.").format(_(new))
-				)
-			if old == "Closed" and not is_coordinator():
-				frappe.throw(_("Only a VAPT Coordinator can reopen a closed finding."))
-			if new == "Moved to revalidation" and cint(setting("require_evidence_for_revalidation", 1)) and not self.has_evidence():
-				frappe.throw(_("Attach evidence of the fix to the finding before moving to revalidation."))
-			if new == "Closed" and cint(setting("require_prod_fixed_to_close", 1)) and not can_close(self.prod_state):
-				frappe.throw(_("Set Prod to Fixed or N/A before closing."))
-			if cint(setting("comment_required_on_status_change", 0)) and not (self.flags.get("status_remark") or "").strip():
+			if active_workflow():
+				# The allowed moves, who may make them and their conditions come from
+				# the Frappe Workflow "VAPT Finding Status" (vapt/workflow.py), which
+				# Frappe enforces on save. This only turns a refused move into a clear
+				# message before Frappe's generic one.
+				reason = blocked_reason(before, new) if before else None
+				if reason:
+					frappe.throw(reason, frappe.PermissionError)
+			else:
+				self.check_builtin_status_rules(old, new)
+			if cint(setting("comment_required_on_status_change", 0)) and not (self.status_remark() or "").strip():
 				frappe.throw(_("Add a remark explaining this status change."))
-			self.log("Status changed", old, new, self.flags.get("status_remark"))
+			self.log("Status changed", old, new, self.status_remark())
 
 		if new == "Reopened" and old != "Reopened":
 			# a reopened finding has to go through both environments again
@@ -254,6 +253,24 @@ class VAPTFinding(Document):
 			self.closure_date = self.closure_date or nowdate()
 		else:
 			self.closure_date = None
+
+	def check_builtin_status_rules(self, old, new):
+		"""Fallback rules, used only while the workflow is missing or switched off."""
+		if is_manager() and not is_coordinator():
+			frappe.throw(_("A VAPT Manager has read-only access."), frappe.PermissionError)
+		if new in COORDINATOR_ONLY_STATUSES and not is_coordinator():
+			frappe.throw(
+				_("Only a VAPT Coordinator can set a finding to {0}. Set it to Addressed and the coordinator will take it forward.").format(_(new))
+			)
+		if old == "Closed" and not is_coordinator():
+			frappe.throw(_("Only a VAPT Coordinator can reopen a closed finding."))
+		if new == "Moved to revalidation" and cint(setting("require_evidence_for_revalidation", 1)) and not self.has_evidence():
+			frappe.throw(_("Attach evidence of the fix to the finding before moving to revalidation."))
+		if new == "Closed" and cint(setting("require_prod_fixed_to_close", 1)) and not can_close(self.prod_state):
+			frappe.throw(_("Set Prod to Fixed or N/A before closing."))
+
+	def status_remark(self):
+		return self.flags.get("status_remark") or frappe.flags.get("vapt_status_remark")
 
 	def sync_environments(self):
 		"""Keep the fixed dates consistent with the states, and log changes."""

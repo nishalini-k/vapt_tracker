@@ -680,6 +680,7 @@ function lastUpdated(f) { return sortedHistory(f)[0] || { date: f.identified, ti
 
 /* ======================= Actions (every change is saved on the server) ======================= */
 function saved(msg) {
+  statusMoves = { id: null, status: null, moves: undefined };
   return load(QUARTER).then(function () { toast(msg); refresh(); return true; });
 }
 function failed(e) { toast(e && e.message ? e.message : 'That change could not be saved.', true); return load(QUARTER).then(refresh, refresh).then(function () { return false; }); }
@@ -995,9 +996,35 @@ function renderTeams() {
 
 /* ======================= Finding detail ======================= */
 var detailDlg = document.getElementById('detailDlg');
+/* The status moves come from the Frappe Workflow on the server (api.status_choices).
+   moves === null means the workflow is not set up, so the built-in list is used. */
+var statusMoves = { id: null, status: null, moves: undefined };
+function statusOptions(f) {
+  var m = statusMoves;
+  if (m.id !== f.id || m.status !== f.status) { loadStatusMoves(f); m = statusMoves; }
+  if (m.moves === undefined) return opt(f.status, f.status, true) + '<option disabled>Loading allowed moves…</option>';
+  if (m.moves === null) {
+    return STATUSES.map(function (s) { return opt(s, s, s === f.status, !ME.can_close && COORD_ONLY.indexOf(s) !== -1 && s !== f.status); }).join('');
+  }
+  return opt(f.status, f.status, true) + m.moves.map(function (x) {
+    return opt(x.status, x.status + (x.blocked ? ' (' + x.blocked + ')' : ''), false, !!x.blocked);
+  }).join('');
+}
+function loadStatusMoves(f) {
+  var key = { id: f.id, status: f.status, moves: undefined };
+  statusMoves = key;
+  function fill(moves) {
+    if (statusMoves !== key) return;
+    key.moves = moves;
+    var sel = detailDlg.querySelector('#statusSel');
+    if (sel && state.openId === f.id) sel.innerHTML = statusOptions(f);
+  }
+  api('status_choices', { finding: f.id }).then(function (r) { fill(r && r.moves !== undefined ? r.moves : null); }, function () { fill(null); });
+}
 function openDetail(id) {
   if (!byId(id)) return;
   state.openId = id; state.editJust = false;
+  statusMoves = { id: null, status: null, moves: undefined };
   renderDetail();
   if (!detailDlg.open) detailDlg.showModal();
   document.getElementById('dlgTitle').focus();
@@ -1047,8 +1074,8 @@ function renderDetail() {
       '</div>' +
       '<div class="dlg-side">' +
         '<div class="panel"><div class="field"><label for="statusSel">Status</label><select class="input" id="statusSel"' + (ME.can_write ? '' : ' disabled') + '>' +
-          STATUSES.map(function (s) { return opt(s, s, s === f.status, !ME.can_close && COORD_ONLY.indexOf(s) !== -1 && s !== f.status); }).join('') + '</select>' +
-          '<span class="hint">Changes save immediately. Closing needs Prod to be Fixed or N/A.</span></div></div>' +
+          statusOptions(f) + '</select>' +
+          '<span class="hint">Shows only the moves your role can make now (set in the VAPT Finding Status workflow). Changes save immediately.</span></div></div>' +
         '<div class="panel" role="group" aria-labelledby="envHead"><h3 class="sec" id="envHead">Environments</h3>' +
           '<div class="env-grid">' + envRow(f, 'UAT') + envRow(f, 'Prod') + '</div>' +
           '<p class="hint" id="envNote" style="margin-top:8px">' + (isClosed(f) ? 'Reopen the finding to change these.' : !ME.can_write ? 'Your role can view but not change these.' : 'Choosing Fixed sets the date to today. You can edit it.') + '</p></div>' +

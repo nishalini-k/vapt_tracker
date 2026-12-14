@@ -13,6 +13,7 @@ from frappe.utils import cint, flt, get_datetime, getdate, nowdate
 
 from timestamp.timestamp.vapt import queries, report_parser
 from timestamp.timestamp.vapt.owners import CLOUD_OWNERS, owner_names, owners_for_application
+from timestamp.timestamp.vapt.workflow import WORKFLOW_NAME, active_workflow, moves_for
 from timestamp.timestamp.vapt.rules import (
 	JUSTIFICATION_CATEGORIES,
 	CAUSES,
@@ -373,6 +374,19 @@ def set_status(finding, status, remark=None):
 
 
 @frappe.whitelist()
+def status_choices(finding):
+	"""The status moves the current user may make on a finding, from the workflow.
+
+	moves is None when the workflow is not set up; the page then uses its built-in list."""
+	doc = frappe.get_doc("VAPT Finding", finding)
+	doc.check_permission("read")
+	if not active_workflow():
+		return {"status": doc.status, "workflow": None, "moves": None}
+	moves = moves_for(doc) if can_write_findings() and doc.has_permission("write") else []
+	return {"status": doc.status, "workflow": WORKFLOW_NAME, "moves": moves}
+
+
+@frappe.whitelist()
 def set_environment(finding, env, state, fixed_on=None):
 	return _finding(finding).set_environment(env, state, fixed_on)
 
@@ -681,6 +695,7 @@ def import_report(file_url, application, finding_types=None):
 
 		app_name = frappe.db.get_value("VAPT Application", application, "application_name")
 		created = skipped = 0
+		moved_on_import = False
 		for f in parsed["findings"]:
 			if frappe.db.exists("VAPT Finding", {"assessment": assessment, "vendor_finding_id": f["vendor_id"]}):
 				skipped += 1
@@ -711,7 +726,8 @@ def import_report(file_url, application, finding_types=None):
 				"description": f["description"],
 				"recommendation": f["recommendation"],
 				"vendor_status": vstatus,
-				"status": status,
+				# every new finding starts in the workflow's first state; see below
+				"status": "Open",
 				"date_identified": header["report_date"],
 				# JSON fields are passed as text: a Python list would be read as child-table rows
 				"instances": dump_json([
@@ -725,8 +741,23 @@ def import_report(file_url, application, finding_types=None):
 			})
 			if vstatus != "Vulnerable":
 				doc.log("Vendor status changed", None, status, _("Imported from the report. The vendor lists this finding as {0}.").format(vstatus))
+			if status != "Open":
+				doc.log("Status changed", "Open", status, _("Set by the report import from the vendor status {0}.").format(vstatus))
 			doc.insert(ignore_permissions=True)
+			if status != "Open":
+				# The workflow only lets a new finding start as Open, and its moves need
+				# evidence that an import does not have, so the starting status the
+				# vendor implies is written straight to the saved finding.
+				doc.status = status
+				doc.closure_date = nowdate() if status == "Closed" else None
+				doc.set_flags()
+				doc.db_update()
+				moved_on_import = True
 			created += 1
+		if moved_on_import:
+			from timestamp.timestamp.doctype.vapt_assessment.vapt_assessment import update_assessment_counts
+
+			update_assessment_counts(assessment)
 	except Exception:
 		frappe.db.rollback()
 		raise
