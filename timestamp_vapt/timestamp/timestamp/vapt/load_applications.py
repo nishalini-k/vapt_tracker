@@ -31,7 +31,7 @@ APPLICATIONS = [
 	("LOS CT", "LOS Team", 0),
 	("Scienaptic", "Scienaptic Team", 0),
 	("Svatantra Website", "Svatantra Website Team", 0),
-	("Sampark", "Grievance Team", 0),
+	("Sampark", "Sampark Team", 0),
 	("Dice", "Dice Team", 0),
 	("Expenzing", "Expenzing Team", 0),
 ]
