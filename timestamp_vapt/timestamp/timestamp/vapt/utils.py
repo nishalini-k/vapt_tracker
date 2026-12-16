@@ -32,7 +32,7 @@ DEFAULTS = {
 	"target_days": dict(DEFAULT_TARGET_DAYS),
 	"escalation_after_days": 7,
 	"fy_start_month": 4,
-	"require_evidence_for_revalidation": 1,
+	"require_evidence_for_revalidation": 0,  # no evidence upload in the tracker; the workflow does not ask for it
 	"require_prod_fixed_to_close": 1,
 	"comment_required_on_status_change": 0,
 	"send_overdue_emails": 0,

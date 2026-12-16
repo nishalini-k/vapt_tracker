@@ -1,7 +1,7 @@
 """The VAPT Finding status flow, kept as a Frappe Workflow.
 
 The states, the moves between them, who may make each move and the
-conditions (evidence attached, Prod fixed) live in the Workflow record
+condition (Prod Fixed or N/A to close) live in the Workflow record
 "VAPT Finding Status" (Desk: /app/workflow). Frappe enforces it on every
 save, from the Desk form and from the tracker page alike.
 
@@ -52,25 +52,21 @@ STATES = (
 	("Closed", "Success", COORDINATOR_ROLE),
 )
 
-EVIDENCE = (
-	'frappe.db.get_value("File", {"attached_to_doctype": "VAPT Finding", '
-	'"attached_to_name": doc.name}, "name")'
-)
 PROD_DONE = 'doc.prod_state in ("Fixed", "N/A")'
 
 # (from, action, to, who, extra requirement)
 TRANSITIONS = (
 	("Open", "Mark Addressed", "Addressed", TEAM_CAN, None),
-	("Open", "Send for Revalidation", "Moved to revalidation", TEAM_CAN, EVIDENCE),
+	("Open", "Send for Revalidation", "Moved to revalidation", TEAM_CAN, None),
 	("Addressed", "Back to Open", "Open", TEAM_CAN, None),
-	("Addressed", "Send for Revalidation", "Moved to revalidation", TEAM_CAN, EVIDENCE),
+	("Addressed", "Send for Revalidation", "Moved to revalidation", TEAM_CAN, None),
 	("Moved to revalidation", "Back to Addressed", "Addressed", TEAM_CAN, None),
 	("Moved to revalidation", "Reconfirm", "Reconfirmation", COORD_CAN, None),
 	("Moved to revalidation", "Reopen", "Reopened", COORD_CAN, None),
 	("Reconfirmation", "Close", "Closed", COORD_CAN, PROD_DONE),
 	("Reconfirmation", "Reopen", "Reopened", COORD_CAN, None),
 	("Reopened", "Mark Addressed", "Addressed", TEAM_CAN, None),
-	("Reopened", "Send for Revalidation", "Moved to revalidation", TEAM_CAN, EVIDENCE),
+	("Reopened", "Send for Revalidation", "Moved to revalidation", TEAM_CAN, None),
 	("Closed", "Reopen", "Reopened", COORD_CAN, None),
 )
 
@@ -81,7 +77,6 @@ def condition_for(who, extra):
 
 # Plain-language reasons shown when a move is allowed for the user but its requirement is not met
 CONDITION_MESSAGES = {
-	EVIDENCE: "Attach evidence of the fix to the finding first.",
 	PROD_DONE: "Set Prod to Fixed or N/A first.",
 }
 
@@ -181,7 +176,7 @@ def moves_for(doc, user=None):
 
 	Returns [{"status", "action", "blocked"}]. A move whose access check fails is
 	left out; blocked is the reason when the user has access but the move's
-	requirement (evidence, Prod fixed) is not met yet, otherwise None."""
+	requirement (Prod fixed to close) is not met yet, otherwise None."""
 	workflow = active_workflow()
 	if not workflow:
 		return None

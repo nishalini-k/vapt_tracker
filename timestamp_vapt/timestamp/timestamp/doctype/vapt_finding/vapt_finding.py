@@ -264,7 +264,7 @@ class VAPTFinding(Document):
 			)
 		if old == "Closed" and not is_coordinator():
 			frappe.throw(_("Only a VAPT Coordinator can reopen a closed finding."))
-		if new == "Moved to revalidation" and cint(setting("require_evidence_for_revalidation", 1)) and not self.has_evidence():
+		if new == "Moved to revalidation" and cint(setting("require_evidence_for_revalidation", 0)) and not self.has_evidence():
 			frappe.throw(_("Attach evidence of the fix to the finding before moving to revalidation."))
 		if new == "Closed" and cint(setting("require_prod_fixed_to_close", 1)) and not can_close(self.prod_state):
 			frappe.throw(_("Set Prod to Fixed or N/A before closing."))

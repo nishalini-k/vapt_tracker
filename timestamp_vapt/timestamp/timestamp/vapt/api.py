@@ -745,9 +745,8 @@ def import_report(file_url, application, finding_types=None):
 				doc.log("Status changed", "Open", status, _("Set by the report import from the vendor status {0}.").format(vstatus))
 			doc.insert(ignore_permissions=True)
 			if status != "Open":
-				# The workflow only lets a new finding start as Open, and its moves need
-				# evidence that an import does not have, so the starting status the
-				# vendor implies is written straight to the saved finding.
+				# The workflow only lets a new finding start as Open, so the starting
+				# status the vendor implies is written straight to the saved finding.
 				doc.status = status
 				doc.closure_date = nowdate() if status == "Closed" else None
 				doc.set_flags()

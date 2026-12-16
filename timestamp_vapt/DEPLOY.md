@@ -113,7 +113,7 @@ Then in the browser: open `/app/vapt-dashboard`, switch views, open a finding, c
 
 ## Status workflow (Frappe Workflow "VAPT Finding Status")
 
-The status flow (states, who may make each move, evidence and Prod conditions) is a Frappe Workflow, created by `vapt/workflow.py`. Create it once after copying the files:
+The status flow (states, who may make each move, and the Prod condition for closing) is a Frappe Workflow, created by `vapt/workflow.py`. Create it once after copying the files:
 
 ```bash
 bench --site site1.local execute timestamp.timestamp.vapt.workflow.run
