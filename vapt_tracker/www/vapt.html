@@ -685,7 +685,18 @@ function saved(msg) {
 }
 function failed(e) { toast(e && e.message ? e.message : 'That change could not be saved.', true); return load(QUARTER).then(refresh, refresh).then(function () { return false; }); }
 
-function setStatus(id, status) {
+/* Status, UAT and Prod changes on a finding are saved one after another: a
+   change made while the previous one is still saving waits for it, so the two
+   saves never overlap and the reload after the first cannot undo the second. */
+var writeQueue = Promise.resolve();
+function queued(fn) {
+  var next = writeQueue.then(fn, fn);
+  writeQueue = next.then(null, function () {});
+  return next;
+}
+function setStatus(id, status) { return queued(function () { return doSetStatus(id, status); }); }
+function setEnv(id, env, newState, newDate) { return queued(function () { return doSetEnv(id, env, newState, newDate); }); }
+function doSetStatus(id, status) {
   var f = byId(id);
   if (!f || STATUSES.indexOf(status) === -1) { toast('That status change is not valid.', true); return Promise.resolve(false); }
   if (f.status === status) return Promise.resolve(false);
@@ -695,14 +706,14 @@ function setStatus(id, status) {
   return api('set_status', { finding: id, status: status }).then(function () { return saved('Status updated'); }, failed);
 }
 
-function setEnv(id, env, newState, newDate) {
+function doSetEnv(id, env, newState, newDate) {
   var f = byId(id), key = env === 'UAT' ? 'uat' : 'prod';
   if (!f || ENV_STATES.indexOf(newState) === -1) { toast('That change is not valid.', true); return Promise.resolve(false); }
   if (isClosed(f)) { toast('Reopen the finding to change these.', true); refresh(); return Promise.resolve(false); }
   var cur = f[key];
   if (newState === cur.state && !(newState === 'Fixed' && newDate && newDate !== cur.date)) return Promise.resolve(false);
   if (newDate && !/^\d{4}-\d{2}-\d{2}$/.test(newDate)) { toast('Enter a valid date.', true); refresh(); return Promise.resolve(false); }
-  return api('set_environment', { finding: id, env: env, state: newState, fixed_on: newDate || null }).then(function () { return saved(env + ' updated'); }, failed);
+  return api('set_environment', { finding: id, env: key, state: newState, fixed_on: newDate || null }).then(function () { return saved(env + ' updated'); }, failed);
 }
 
 function changeOwner(id, team, reason) {
