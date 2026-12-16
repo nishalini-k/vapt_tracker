@@ -423,20 +423,32 @@ def add_remark(finding, remark):
 
 
 @frappe.whitelist()
-def add_finding(application, finding_type, title, severity, assessment=None, **kwargs):
-	"""Create a finding from the tracker's Add form."""
+def add_finding(application, finding_type, title, severity, assessment=None, quarter=None, **kwargs):
+	"""Create a finding from the tracker's Add form.
+
+	The finding goes into the application's assessment for the quarter selected on
+	the page (today's quarter when none is given)."""
 	frappe.has_permission("VAPT Finding", "create", throw=True)
 	if not assessment:
-		quarter = current_quarter_info()["label"]
+		quarter = quarter or current_quarter_info()["label"]
 		assessment = frappe.db.get_value(
 			"VAPT Assessment", {"application": application, "quarter_label": quarter}, "name"
 		)
 		if not assessment:
-			frappe.throw(
-				_("No assessment exists for {0} in {1}. Create the assessment first.").format(
-					application, quarter
-				)
+			app_name = frappe.db.get_value("VAPT Application", application, "application_name") or application
+			have = frappe.get_all(
+				"VAPT Assessment", filters={"application": application}, pluck="quarter_label", order_by="quarter_label desc"
 			)
+			have = [q for q in dict.fromkeys(have) if q]
+			if have:
+				msg = _("{0} has no assessment in {1}. It has assessments in: {2}. Choose one of those quarters at the top of the page, or add an assessment for {1} first.").format(
+					app_name, quarter, ", ".join(have)
+				)
+			else:
+				msg = _("{0} has no assessment yet. Import its VAPT report or add an assessment for {1} first.").format(
+					app_name, quarter
+				)
+			frappe.throw(msg)
 	doc = frappe.get_doc(
 		{
 			"doctype": "VAPT Finding",

@@ -11,7 +11,7 @@
 // ======================================================
 
 // Change this whenever vapt_dashboard.css or vaptData.js changes (browser cache).
-const VAPT_ASSET_VERSION = "2026.12.16-1";
+const VAPT_ASSET_VERSION = "2026.12.16-2";
 
 frappe.pages["vapt-dashboard"].on_page_load = function (wrapper) {
 	vapt_dashboard_mount(wrapper);
@@ -327,7 +327,7 @@ function addFinding(v) {
   if (!app || ['Application','Server'].indexOf(v.type) === -1 || SEVS.indexOf(v.sev) === -1 || !title) {
     toast('Application, type, title and severity are required.', true); return Promise.resolve(null);
   }
-  return api('add_finding', { application: app.docname || app.name, finding_type: v.type, title: title, severity: v.sev })
+  return api('add_finding', { application: app.docname || app.name, finding_type: v.type, title: title, severity: v.sev, quarter: QUARTER })
     .then(function (r) { return saved('Finding added').then(function () { return r; }); }, function (e) { toast(e.message, true); return null; });
 }
 
