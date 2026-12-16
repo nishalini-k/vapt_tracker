@@ -65,6 +65,7 @@ TRANSITIONS = (
 	("Moved to revalidation", "Reopen", "Reopened", COORD_CAN, None),
 	("Reconfirmation", "Close", "Closed", COORD_CAN, PROD_DONE),
 	("Reconfirmation", "Reopen", "Reopened", COORD_CAN, None),
+	("Reopened", "Back to Open", "Open", TEAM_CAN, None),
 	("Reopened", "Mark Addressed", "Addressed", TEAM_CAN, None),
 	("Reopened", "Send for Revalidation", "Moved to revalidation", TEAM_CAN, None),
 	("Closed", "Reopen", "Reopened", COORD_CAN, None),
