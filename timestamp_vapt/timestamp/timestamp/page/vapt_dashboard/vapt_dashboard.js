@@ -11,7 +11,7 @@
 // ======================================================
 
 // Change this whenever vapt_dashboard.css or vaptData.js changes (browser cache).
-const VAPT_ASSET_VERSION = "2026.12.21-5";
+const VAPT_ASSET_VERSION = "2026.12.21-6";
 
 frappe.pages["vapt-dashboard"].on_page_load = function (wrapper) {
 	vapt_dashboard_mount(wrapper);
@@ -813,37 +813,43 @@ function sumKpis(D) {
     cell(hi ? 'red' : '', 'High severity open', hi, !hi ? 'No high-severity finding is open' : hi + ' high-severity ' + (hi === 1 ? 'finding' : 'findings') + ' still open') +
   '</ul></section>';
 }
-function sumChart(id, title, sub, counts) {
-  var max = Math.max.apply(null, [1].concat(VaptData.CHART_ORDER.map(function (k) { return counts[k]; })));
-  var label = VaptData.CHART_ORDER.map(function (k) { return k + ' ' + counts[k]; }).join(', ');
-  return '<section class="sum-card" aria-labelledby="' + id + '"><h2 id="' + id + '">' + esc(title) + '</h2><p class="sum-sub">' + esc(sub) + '</p>' +
-    '<div class="hbars" role="group" aria-label="' + esc(title + ': ' + label) + '">' +
-    VaptData.CHART_ORDER.map(function (k) {
-      var n = counts[k];
-      return '<button type="button" class="hbar ' + SEV_CLASS[k] + (n ? '' : ' hbar-zero') + '" data-chart="' + id + '" data-sev="' + k + '" aria-label="' + esc(k + ': ' + n + '. Show these findings in the details table.') + '">' +
-        '<span class="hbar-name"><i class="sev-dot" aria-hidden="true"></i>' + k + '</span>' +
-        '<span class="hbar-track"><span class="hbar-fill" style="width:calc(' + (n / max * 100).toFixed(1) + '% - 40px)"></span><span class="hbar-val">' + n + '</span></span></button>';
-    }).join('') + '</div></section>';
-}
 /* All findings by severity in one chart: each bar is split into open (solid) and closed (light).
    Click the severity name for all of them, or a part of the bar for just the open or closed ones. */
+/* One row of the Summary severity charts (classes spl-*, kept apart from the Dashboard's .sbar).
+   len: bar length value; parts: [{n, cls, chart, what}] filling the bar; name click uses nameChart. */
+function splRow(k, len, max, parts, value, nameChart, nameLabel) {
+  return '<div class="spl-row ' + SEV_CLASS[k] + (len ? '' : ' spl-zero') + '">' +
+    '<button type="button" class="spl-name" data-chart="' + nameChart + '" data-sev="' + k + '" aria-label="' + esc(nameLabel) + '">' +
+      '<i class="sev-dot" aria-hidden="true"></i>' + k + '</button>' +
+    '<span class="spl-area"><span class="spl-bar" style="width:' + (len / max * 100).toFixed(1) + '%">' +
+      parts.filter(function (p) { return p.n; }).map(function (p) {
+        return '<button type="button" class="spl-seg ' + p.cls + '" style="flex:' + p.n + ' 1 0" data-chart="' + p.chart + '" data-sev="' + k + '" title="' + esc(p.n + ' ' + p.what) + '" aria-label="' + esc(p.n + ' ' + p.what + ' ' + k + '. Show them in the details table.') + '"></button>';
+      }).join('') +
+    '</span></span><span class="spl-val">' + value + '</span></div>';
+}
+function splCard(id, title, sub, wide, rowsHtml) {
+  return '<section class="sum-card' + (wide ? ' span2' : '') + '" aria-labelledby="' + id + '"><h2 id="' + id + '">' + esc(title) + '</h2>' +
+    '<p class="sum-sub">' + sub + '</p><div class="spl-list" role="group" aria-labelledby="' + id + '">' + rowsHtml + '</div></section>';
+}
 function sumSplitChart(id, title, all, open) {
   var max = Math.max.apply(null, [1].concat(VaptData.CHART_ORDER.map(function (k) { return all[k] || 0; })));
-  var label = VaptData.CHART_ORDER.map(function (k) { return k + ' ' + (open[k] || 0) + ' open of ' + (all[k] || 0); }).join(', ');
-  return '<section class="sum-card span2" aria-labelledby="' + id + '"><h2 id="' + id + '">' + esc(title) + '</h2>' +
-    '<p class="sum-sub">All findings by severity, open and closed. ' +
-      '<span class="sbar-key"><i class="key-open" aria-hidden="true"></i>Open</span><span class="sbar-key"><i class="key-closed" aria-hidden="true"></i>Closed</span></p>' +
-    '<div class="sbars" role="group" aria-label="' + esc(title + ': ' + label) + '">' +
-    VaptData.CHART_ORDER.map(function (k) {
-      var t = all[k] || 0, o = open[k] || 0, c = t - o;
-      return '<div class="sbar ' + SEV_CLASS[k] + (t ? '' : ' sbar-zero') + '">' +
-        '<button type="button" class="sbar-name" data-chart="cAll" data-sev="' + k + '" aria-label="' + esc(k + ': ' + t + ' findings, ' + o + ' open. Show all ' + k + ' findings in the details table.') + '">' +
-          '<i class="sev-dot" aria-hidden="true"></i>' + k + '</button>' +
-        '<span class="sbar-track"><span class="sbar-bar" style="width:calc(' + (t / max * 100).toFixed(1) + '% - 110px)">' +
-          (o ? '<button type="button" class="seg seg-open" style="flex:' + o + ' 1 0" data-chart="cOpen" data-sev="' + k + '" title="' + o + ' open" aria-label="' + esc(o + ' open ' + k + '. Show them in the details table.') + '"></button>' : '') +
-          (c ? '<button type="button" class="seg seg-closed" style="flex:' + c + ' 1 0" data-chart="cClosed" data-sev="' + k + '" title="' + c + ' closed" aria-label="' + esc(c + ' closed ' + k + '. Show them in the details table.') + '"></button>' : '') +
-        '</span><span class="hbar-val">' + o + ' open / ' + t + '</span></span></div>';
-    }).join('') + '</div></section>';
+  var key = '<span class="spl-key"><i class="spl-open" aria-hidden="true"></i>Open</span><span class="spl-key"><i class="spl-closed" aria-hidden="true"></i>Closed</span>';
+  return splCard(id, title, 'All findings by severity, open and closed. ' + key, true, VaptData.CHART_ORDER.map(function (k) {
+    var t = all[k] || 0, o = open[k] || 0;
+    return splRow(k, t, max, [{ n:o, cls:'spl-open', chart:'cOpen', what:'open' }, { n:t - o, cls:'spl-closed', chart:'cClosed', what:'closed' }],
+      '<b>' + o + '</b> open / ' + t, 'cAll', k + ': ' + t + ' findings, ' + o + ' open. Show all ' + k + ' findings in the details table.');
+  }).join(''));
+}
+/* Aged chart drawn the same way: each bar is the open findings of that severity,
+   solid = older than 90 days, light = the other open ones */
+function sumAgedChart(id, title, aged, open) {
+  var max = Math.max.apply(null, [1].concat(VaptData.CHART_ORDER.map(function (k) { return open[k] || 0; })));
+  var key = '<span class="spl-key"><i class="spl-open" aria-hidden="true"></i>Older than 90 days</span><span class="spl-key"><i class="spl-closed" aria-hidden="true"></i>Other open</span>';
+  return splCard(id, title, 'Open findings by age. ' + key, false, VaptData.CHART_ORDER.map(function (k) {
+    var a = aged[k] || 0, o = open[k] || 0;
+    return splRow(k, o, max, [{ n:a, cls:'spl-open', chart:'cAged', what:'older than 90 days' }, { n:o - a, cls:'spl-closed', chart:'cOpen', what:'open' }],
+      '<b>' + a + '</b> of ' + o + ' open', 'cAged', k + ': ' + a + ' of ' + o + ' open findings are older than 90 days. Show them in the details table.');
+  }).join(''));
 }
 function sortArrow(t, key) { return t.key === key ? (t.dir > 0 ? '▲' : '▼') : '▲'; }
 function sortAttr(t, key) { return t.key === key ? (t.dir > 0 ? 'ascending' : 'descending') : 'none'; }
@@ -1049,7 +1055,7 @@ function renderSumBody() {
   host.innerHTML = sumKpis(D) +
     '<div class="sum-grid3">' +
       sumSplitChart('cAll', 'Vulnerability Summary', D.bySeverity, D.openBySeverity) +
-      sumChart('cAged', 'Aged Vulnerabilities', 'Open and older than 90 days', D.agedBySeverity) +
+      sumAgedChart('cAged', 'Aged Vulnerabilities', D.agedBySeverity, D.openBySeverity) +
     '</div><p class="hint" style="margin:-8px 0 18px">Critical findings are counted with High. Click a severity name, or the open or closed part of a bar, to list those findings in the details table below.</p>' +
     '<div class="sum-tables">' + sumRevTable(D) + sumAgeTable(D) + '</div>' + sumDetails(D);
 }

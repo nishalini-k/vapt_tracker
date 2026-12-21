@@ -393,21 +393,25 @@ html[data-palette="dark"]{--sv-high:#E2685F;--sv-medium:#E6A93A;--sv-low:#7FB394
 .hbar-zero .hbar-fill{height:2px;opacity:.6}
 /* merged open/closed chart */
 .sum-card.span2{grid-column:span 2}
-.sbars{display:flex;flex-direction:column;gap:6px}
-.sbar{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:10px;padding:5px 0}
-.sbar-name{display:flex;align-items:center;gap:7px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:13px;font-weight:500;text-align:left;cursor:pointer}
-.sbar-name:hover{text-decoration:underline}
-.sbar-track{display:flex;align-items:center;gap:8px;min-width:0}
-.sbar-bar{display:flex;height:18px;min-width:2px;border-radius:2px;overflow:hidden}
-.seg{display:block;height:100%;min-width:3px;padding:0;margin:0;border:0;cursor:pointer}
-.seg-open{background:var(--c)}
-.seg-closed{background:color-mix(in srgb,var(--c) 28%,var(--surface))}
-.seg:hover{filter:brightness(.9)}
-.seg:focus-visible,.sbar-name:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.sbar-zero .sbar-bar{height:2px;background:var(--line)}
-.sbar-key{display:inline-flex;align-items:center;gap:5px;margin-left:10px;white-space:nowrap}
-.sbar-key i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--muted)}
-.sbar-key .key-closed{background:color-mix(in srgb,var(--muted) 30%,var(--surface))}
+.spl-list{display:flex;flex-direction:column;gap:10px}
+.spl-row{display:grid;grid-template-columns:70px minmax(0,1fr) 92px;align-items:center;gap:10px;min-height:26px}
+.spl-name{display:flex;align-items:center;gap:7px;padding:0;border:0;background:none;color:inherit;font-size:13px;font-weight:500;text-align:left;cursor:pointer}
+.spl-name:hover{text-decoration:underline}
+.spl-area{display:block;min-width:0}
+.spl-bar{display:flex;height:20px;min-width:3px;border-radius:3px;overflow:hidden;background:var(--line)}
+.spl-seg{display:block;height:100%;min-width:3px;padding:0;margin:0;border:0;border-radius:0;cursor:pointer}
+.spl-seg + .spl-seg{border-left:2px solid var(--surface)}
+.spl-row .spl-open{background:var(--c)}
+.spl-row .spl-closed{background:color-mix(in srgb,var(--c) 30%,var(--surface))}
+.spl-seg:hover{filter:brightness(.9)}
+.spl-seg:focus-visible,.spl-name:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.spl-val{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.spl-val b{color:var(--text);font-weight:600}
+.spl-zero .spl-bar{height:3px;width:100%!important}
+.spl-key{display:inline-flex;align-items:center;gap:5px;margin-left:10px;white-space:nowrap}
+.spl-key i{display:inline-block;width:10px;height:10px;border-radius:2px}
+.spl-key .spl-open{background:var(--muted)}
+.spl-key .spl-closed{background:color-mix(in srgb,var(--muted) 30%,var(--surface))}
 .sev-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
 .sv-high{--c:var(--sv-high)} .sv-medium{--c:var(--sv-medium)} .sv-low{--c:var(--sv-low)} .sv-info{--c:var(--sv-info)}
 .sum-tables{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-bottom:18px}
@@ -1248,37 +1252,43 @@ function sumKpis(D) {
     cell(hi ? 'red' : '', 'High severity open', hi, !hi ? 'No high-severity finding is open' : hi + ' high-severity ' + (hi === 1 ? 'finding' : 'findings') + ' still open') +
   '</ul></section>';
 }
-function sumChart(id, title, sub, counts) {
-  var max = Math.max.apply(null, [1].concat(VaptData.CHART_ORDER.map(function (k) { return counts[k]; })));
-  var label = VaptData.CHART_ORDER.map(function (k) { return k + ' ' + counts[k]; }).join(', ');
-  return '<section class="sum-card" aria-labelledby="' + id + '"><h2 id="' + id + '">' + esc(title) + '</h2><p class="sum-sub">' + esc(sub) + '</p>' +
-    '<div class="hbars" role="group" aria-label="' + esc(title + ': ' + label) + '">' +
-    VaptData.CHART_ORDER.map(function (k) {
-      var n = counts[k];
-      return '<button type="button" class="hbar ' + SEV_CLASS[k] + (n ? '' : ' hbar-zero') + '" data-chart="' + id + '" data-sev="' + k + '" aria-label="' + esc(k + ': ' + n + '. Show these findings in the details table.') + '">' +
-        '<span class="hbar-name"><i class="sev-dot" aria-hidden="true"></i>' + k + '</span>' +
-        '<span class="hbar-track"><span class="hbar-fill" style="width:calc(' + (n / max * 100).toFixed(1) + '% - 40px)"></span><span class="hbar-val">' + n + '</span></span></button>';
-    }).join('') + '</div></section>';
-}
 /* All findings by severity in one chart: each bar is split into open (solid) and closed (light).
    Click the severity name for all of them, or a part of the bar for just the open or closed ones. */
+/* One row of the Summary severity charts (classes spl-*, kept apart from the Dashboard's .sbar).
+   len: bar length value; parts: [{n, cls, chart, what}] filling the bar; name click uses nameChart. */
+function splRow(k, len, max, parts, value, nameChart, nameLabel) {
+  return '<div class="spl-row ' + SEV_CLASS[k] + (len ? '' : ' spl-zero') + '">' +
+    '<button type="button" class="spl-name" data-chart="' + nameChart + '" data-sev="' + k + '" aria-label="' + esc(nameLabel) + '">' +
+      '<i class="sev-dot" aria-hidden="true"></i>' + k + '</button>' +
+    '<span class="spl-area"><span class="spl-bar" style="width:' + (len / max * 100).toFixed(1) + '%">' +
+      parts.filter(function (p) { return p.n; }).map(function (p) {
+        return '<button type="button" class="spl-seg ' + p.cls + '" style="flex:' + p.n + ' 1 0" data-chart="' + p.chart + '" data-sev="' + k + '" title="' + esc(p.n + ' ' + p.what) + '" aria-label="' + esc(p.n + ' ' + p.what + ' ' + k + '. Show them in the details table.') + '"></button>';
+      }).join('') +
+    '</span></span><span class="spl-val">' + value + '</span></div>';
+}
+function splCard(id, title, sub, wide, rowsHtml) {
+  return '<section class="sum-card' + (wide ? ' span2' : '') + '" aria-labelledby="' + id + '"><h2 id="' + id + '">' + esc(title) + '</h2>' +
+    '<p class="sum-sub">' + sub + '</p><div class="spl-list" role="group" aria-labelledby="' + id + '">' + rowsHtml + '</div></section>';
+}
 function sumSplitChart(id, title, all, open) {
   var max = Math.max.apply(null, [1].concat(VaptData.CHART_ORDER.map(function (k) { return all[k] || 0; })));
-  var label = VaptData.CHART_ORDER.map(function (k) { return k + ' ' + (open[k] || 0) + ' open of ' + (all[k] || 0); }).join(', ');
-  return '<section class="sum-card span2" aria-labelledby="' + id + '"><h2 id="' + id + '">' + esc(title) + '</h2>' +
-    '<p class="sum-sub">All findings by severity, open and closed. ' +
-      '<span class="sbar-key"><i class="key-open" aria-hidden="true"></i>Open</span><span class="sbar-key"><i class="key-closed" aria-hidden="true"></i>Closed</span></p>' +
-    '<div class="sbars" role="group" aria-label="' + esc(title + ': ' + label) + '">' +
-    VaptData.CHART_ORDER.map(function (k) {
-      var t = all[k] || 0, o = open[k] || 0, c = t - o;
-      return '<div class="sbar ' + SEV_CLASS[k] + (t ? '' : ' sbar-zero') + '">' +
-        '<button type="button" class="sbar-name" data-chart="cAll" data-sev="' + k + '" aria-label="' + esc(k + ': ' + t + ' findings, ' + o + ' open. Show all ' + k + ' findings in the details table.') + '">' +
-          '<i class="sev-dot" aria-hidden="true"></i>' + k + '</button>' +
-        '<span class="sbar-track"><span class="sbar-bar" style="width:calc(' + (t / max * 100).toFixed(1) + '% - 110px)">' +
-          (o ? '<button type="button" class="seg seg-open" style="flex:' + o + ' 1 0" data-chart="cOpen" data-sev="' + k + '" title="' + o + ' open" aria-label="' + esc(o + ' open ' + k + '. Show them in the details table.') + '"></button>' : '') +
-          (c ? '<button type="button" class="seg seg-closed" style="flex:' + c + ' 1 0" data-chart="cClosed" data-sev="' + k + '" title="' + c + ' closed" aria-label="' + esc(c + ' closed ' + k + '. Show them in the details table.') + '"></button>' : '') +
-        '</span><span class="hbar-val">' + o + ' open / ' + t + '</span></span></div>';
-    }).join('') + '</div></section>';
+  var key = '<span class="spl-key"><i class="spl-open" aria-hidden="true"></i>Open</span><span class="spl-key"><i class="spl-closed" aria-hidden="true"></i>Closed</span>';
+  return splCard(id, title, 'All findings by severity, open and closed. ' + key, true, VaptData.CHART_ORDER.map(function (k) {
+    var t = all[k] || 0, o = open[k] || 0;
+    return splRow(k, t, max, [{ n:o, cls:'spl-open', chart:'cOpen', what:'open' }, { n:t - o, cls:'spl-closed', chart:'cClosed', what:'closed' }],
+      '<b>' + o + '</b> open / ' + t, 'cAll', k + ': ' + t + ' findings, ' + o + ' open. Show all ' + k + ' findings in the details table.');
+  }).join(''));
+}
+/* Aged chart drawn the same way: each bar is the open findings of that severity,
+   solid = older than 90 days, light = the other open ones */
+function sumAgedChart(id, title, aged, open) {
+  var max = Math.max.apply(null, [1].concat(VaptData.CHART_ORDER.map(function (k) { return open[k] || 0; })));
+  var key = '<span class="spl-key"><i class="spl-open" aria-hidden="true"></i>Older than 90 days</span><span class="spl-key"><i class="spl-closed" aria-hidden="true"></i>Other open</span>';
+  return splCard(id, title, 'Open findings by age. ' + key, false, VaptData.CHART_ORDER.map(function (k) {
+    var a = aged[k] || 0, o = open[k] || 0;
+    return splRow(k, o, max, [{ n:a, cls:'spl-open', chart:'cAged', what:'older than 90 days' }, { n:o - a, cls:'spl-closed', chart:'cOpen', what:'open' }],
+      '<b>' + a + '</b> of ' + o + ' open', 'cAged', k + ': ' + a + ' of ' + o + ' open findings are older than 90 days. Show them in the details table.');
+  }).join(''));
 }
 function sortArrow(t, key) { return t.key === key ? (t.dir > 0 ? '▲' : '▼') : '▲'; }
 function sortAttr(t, key) { return t.key === key ? (t.dir > 0 ? 'ascending' : 'descending') : 'none'; }
@@ -1484,7 +1494,7 @@ function renderSumBody() {
   host.innerHTML = sumKpis(D) +
     '<div class="sum-grid3">' +
       sumSplitChart('cAll', 'Vulnerability Summary', D.bySeverity, D.openBySeverity) +
-      sumChart('cAged', 'Aged Vulnerabilities', 'Open and older than 90 days', D.agedBySeverity) +
+      sumAgedChart('cAged', 'Aged Vulnerabilities', D.agedBySeverity, D.openBySeverity) +
     '</div><p class="hint" style="margin:-8px 0 18px">Critical findings are counted with High. Click a severity name, or the open or closed part of a bar, to list those findings in the details table below.</p>' +
     '<div class="sum-tables">' + sumRevTable(D) + sumAgeTable(D) + '</div>' + sumDetails(D);
 }
