@@ -38,6 +38,7 @@ from timestamp.timestamp.vapt.utils import (
 	get_cloud_team,
 	can_close_findings,
 	can_write_findings,
+	is_sdl_of,
 	get_target_days,
 	get_team_members,
 	get_user_teams,
@@ -168,6 +169,20 @@ def _finding_rows(quarter, app_index):
 			cint(a.cloud_owns_application_findings),
 		)
 
+	# Whether this user may change each finding (the page locks the rest).
+	# Coordinators: all; VAPT Managers: their own applications'; engineers: their team's.
+	user = frappe.session.user
+	coordinator = is_coordinator(user)
+	my_roles = set(frappe.get_roles(user))
+	my_teams = set(get_user_teams(user))
+
+	def _can_edit(r, owners):
+		if coordinator:
+			return True
+		if "VAPT Manager" in my_roles and is_sdl_of(r.application, r.responsible_team, user, owners):
+			return True
+		return "VAPT Team Engineer" in my_roles and r.responsible_team in my_teams
+
 	history = {}
 	for log in logs:
 		when = get_datetime(log.logged_on) if log.logged_on else None
@@ -197,9 +212,11 @@ def _finding_rows(quarter, app_index):
 
 	out = []
 	for r in rows:
+		owners = _owners(r)
 		out.append(
 			{
 				"id": r.name,
+				"canEdit": _can_edit(r, owners),
 				"app": app_index.get(r.application, r.application),
 				"appName": r.application,
 				"assessment": r.assessment,
@@ -216,7 +233,7 @@ def _finding_rows(quarter, app_index):
 				"responsibility": r.responsibility or "",
 				"difficulty": r.difficulty or "",
 				"team": r.responsible_team,
-				"owners": _owners(r),
+				"owners": owners,
 				"engineer": engineers.get(r.assigned_engineer, r.assigned_engineer or ""),
 				"engineerUser": r.assigned_engineer or "",
 				"overridden": bool(cint(r.owner_overridden)),
@@ -442,11 +459,9 @@ def status_choices(finding):
 	doc.check_permission("read")
 	if not active_workflow():
 		return {"status": doc.status, "workflow": None, "moves": None}
-	# Managers (the SDLs) are otherwise read-only, but they close findings
-	may_move = can_write_findings() or can_close_findings()
-	moves = moves_for(doc) if may_move and doc.has_permission("write") else []
-	if not can_write_findings():
-		moves = [m for m in moves if m["status"] == "Closed"]
+	# has_permission("write") is the per-finding rule: engineers their team's,
+	# VAPT Managers (the SDLs) their own applications', coordinators all
+	moves = moves_for(doc) if doc.has_permission("write") else []
 	return {"status": doc.status, "workflow": WORKFLOW_NAME, "moves": moves}
 
 

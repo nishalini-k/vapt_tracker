@@ -678,6 +678,9 @@ function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one +
 function slug(s) { return String(s).toLowerCase().replace(/[^a-z]/g, ''); }
 
 function isClosed(f) { return f.status === 'Closed'; }
+// Whether this user may change the finding: the server sends canEdit per finding
+// (coordinator: all; VAPT Manager, the SDL: their own applications; engineer: their team)
+function canEditFinding(f) { return f.canEdit === undefined ? !!ME.can_write : !!f.canEdit; }
 function isOpen(f) { return f.status !== 'Closed'; }
 function isOverdue(f) { return isOpen(f) && f.target < AS_OF; }
 function daysOverdue(f) { return diffDays(AS_OF, f.target); }
@@ -1075,7 +1078,7 @@ function statusOptions(f) {
   if (m.moves === null) {
     // Closed: VAPT Managers (the SDLs) only. Reopened: coordinators only. Managers can do nothing else.
     return STATUSES.map(function (s) {
-      var no = s === 'Closed' ? !ME.can_close : !ME.can_write || (COORD_ONLY.indexOf(s) !== -1 && !ME.can_add);
+      var no = !canEditFinding(f) || (s === 'Closed' ? !ME.can_close : COORD_ONLY.indexOf(s) !== -1 && !ME.can_add);
       return opt(s, s, s === f.status, no && s !== f.status);
     }).join('');
   }
@@ -1103,7 +1106,7 @@ function openDetail(id) {
   document.getElementById('dlgTitle').focus();
 }
 function envRow(f, env) {
-  var e = env === 'UAT' ? f.uat : f.prod, k = env.toLowerCase(), locked = isClosed(f) || !ME.can_write;
+  var e = env === 'UAT' ? f.uat : f.prod, k = env.toLowerCase(), locked = isClosed(f) || !canEditFinding(f);
   return '<span class="env-name" id="' + k + 'Lbl">' + env + '</span>' +
     '<select class="input" id="' + k + 'State" aria-labelledby="' + k + 'Lbl" aria-describedby="envNote"' + (locked ? ' disabled' : '') + '>' +
       ENV_STATES.map(function (s) { return opt(s, s, e.state === s); }).join('') + '</select>' +
@@ -1146,12 +1149,12 @@ function renderDetail() {
         '<section><h3 class="sec">History <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">(newest first)</span></h3><ol class="history">' + hist + '</ol></section>' +
       '</div>' +
       '<div class="dlg-side">' +
-        '<div class="panel"><div class="field"><label for="statusSel">Status</label><select class="input" id="statusSel"' + (ME.can_write || ME.can_close ? '' : ' disabled') + '>' +
+        '<div class="panel"><div class="field"><label for="statusSel">Status</label><select class="input" id="statusSel"' + (canEditFinding(f) ? '' : ' disabled') + '>' +
           statusOptions(f) + '</select>' +
           '<span class="hint">Shows only the moves your role can make now (set in the VAPT Finding Status workflow). Changes save immediately.</span></div></div>' +
         '<div class="panel" role="group" aria-labelledby="envHead"><h3 class="sec" id="envHead">Environments</h3>' +
           '<div class="env-grid">' + envRow(f, 'UAT') + envRow(f, 'Prod') + '</div>' +
-          '<p class="hint" id="envNote" style="margin-top:8px">' + (isClosed(f) ? 'Reopen the finding to change these.' : !ME.can_write ? 'Your role can view but not change these.' : 'Choosing Fixed sets the date to today. You can edit it.') + '</p></div>' +
+          '<p class="hint" id="envNote" style="margin-top:8px">' + (isClosed(f) ? 'Reopen the finding to change these.' : !canEditFinding(f) ? (ME.can_write || ME.role === 'VAPT Manager' ? 'Only the owning team, the application\'s SDL or the coordinator can change this finding.' : 'Your role can view but not change these.') : 'Choosing Fixed sets the date to today. You can edit it.') + '</p></div>' +
         justPanel(f) +
         (ME.can_override_owner ? '<form class="panel" id="ownerForm" novalidate><h3 class="sec">Change owner</h3>' +
           '<div class="field"><label for="ownerTeam">Move to team (the owner follows the team)</label><select class="input" id="ownerTeam">' + TEAMS.map(function (t) { return opt(t, t, t === f.team); }).join('') + '</select></div>' +
@@ -1162,7 +1165,7 @@ function renderDetail() {
 }
 
 function justPanel(f) {
-  var j = f.justification, canEdit = ME.can_write && !isClosed(f), editing = canEdit && (!j || state.editJust);
+  var j = f.justification, canEdit = canEditFinding(f) && !isClosed(f), editing = canEdit && (!j || state.editJust);
   var h = '<div class="panel" id="justPanel"><h3 class="sec">Justification for not closing</h3>';
   if (j && !editing) {
     h += '<p class="just-cat">' + esc(j.category) + '</p><p class="just-quote">' + esc(j.text) + '</p>' +

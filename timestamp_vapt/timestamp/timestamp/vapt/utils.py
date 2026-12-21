@@ -106,9 +106,48 @@ def is_unrestricted(user=None):
 
 
 def can_close_findings(user=None):
-	"""Only VAPT Managers (the application SDLs in owners.py) close findings.
-	System Manager is kept as the administrator's backup."""
-	return bool({MANAGER_ROLE, "System Manager"} & set(frappe.get_roles(user or frappe.session.user)))
+	"""Roles that may close: the coordinator (admin) and VAPT Managers (the SDLs).
+
+	A manager closes only the findings of their own applications; that is
+	checked per finding by can_edit_finding (row-level write permission)."""
+	return bool({COORDINATOR_ROLE, MANAGER_ROLE, "System Manager"} & set(frappe.get_roles(user or frappe.session.user)))
+
+
+def is_manager_only(user=None):
+	"""A VAPT Manager who is not also a coordinator or System Manager."""
+	return is_manager(user) and not is_coordinator(user)
+
+
+def is_sdl_of(application, responsible_team, user=None, owners=None):
+	"""True when the user is one of the finding's Responsible Owners (owners.py).
+
+	Matched on the user's full name, ignoring case, spaces and punctuation."""
+	from timestamp.timestamp.vapt.owners import name_key, owner_names
+
+	user = user or frappe.session.user
+	if owners is None:
+		app = frappe.db.get_value(
+			"VAPT Application", application, ["application_team", "cloud_owns_application_findings"], as_dict=True
+		) or frappe._dict()
+		owners = owner_names(
+			application, responsible_team, app.application_team, get_cloud_team(), cint(app.cloud_owns_application_findings)
+		)
+	me = name_key(frappe.utils.get_fullname(user))
+	return bool(me) and me in {name_key(n) for n in owners}
+
+
+def can_edit_finding(application, responsible_team, user=None, owners=None):
+	"""Whether the user may change this finding.
+
+	Coordinator / System Manager: every finding. VAPT Manager: findings of the
+	applications they own (they still see all). Engineer: their team's findings."""
+	user = user or frappe.session.user
+	if is_coordinator(user):
+		return True
+	roles = set(frappe.get_roles(user))
+	if MANAGER_ROLE in roles and is_sdl_of(application, responsible_team, user, owners):
+		return True
+	return ENGINEER_ROLE in roles and bool(responsible_team) and responsible_team in get_user_teams(user)
 
 
 def can_write_findings(user=None):

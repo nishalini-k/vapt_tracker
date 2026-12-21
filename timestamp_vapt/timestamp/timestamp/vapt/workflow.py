@@ -25,9 +25,12 @@ STATE_FIELD = "status"
 # single row, each row is open to "All" (every user has it) and who may make
 # the move is checked in the row's condition, with one check for several roles.
 ALLOWED_ROLE = "All"
-TEAM = (ENGINEER_ROLE, COORDINATOR_ROLE, "System Manager")  # engineer of the owning team, or coordinator
+# Which findings a user may change at all (engineer: own team; VAPT Manager, the
+# SDL: own applications; coordinator: all) is the row-level write permission in
+# vapt_finding.has_permission, which Frappe checks before any of these moves.
+TEAM = (ENGINEER_ROLE, MANAGER_ROLE, COORDINATOR_ROLE, "System Manager")
 COORD = (COORDINATOR_ROLE, "System Manager")
-MGR = (MANAGER_ROLE, "System Manager")  # VAPT Managers are the application SDLs (owners.py); only they close
+CLOSERS = (MANAGER_ROLE, COORDINATOR_ROLE, "System Manager")  # SDL of the application, or coordinator
 
 
 def has_any_role(roles):
@@ -41,8 +44,8 @@ def has_any_role(roles):
 
 TEAM_CAN = has_any_role(TEAM)
 COORD_CAN = has_any_role(COORD)
-MGR_CAN = has_any_role(MGR)
-ACCESS_CHECKS = (TEAM_CAN, COORD_CAN, MGR_CAN)
+CLOSE_CAN = has_any_role(CLOSERS)
+ACCESS_CHECKS = (TEAM_CAN, COORD_CAN, CLOSE_CAN)
 
 # state -> (indicator style, role that may edit the finding in the Desk form while in this state)
 STATES = (
@@ -57,12 +60,12 @@ PROD_DONE = 'doc.prod_state in ("Fixed", "N/A")'
 # (from, action, to, who, extra requirement). The only moves allowed:
 #   Open -> Moved to revalidation -> Closed
 #   Open -> Moved to revalidation -> Reopened -> Closed
-# Closing is for VAPT Managers (the SDLs) only; reopening stays with the coordinator.
+# Closing: the application's SDL (VAPT Manager) or the coordinator. Reopening: the coordinator.
 TRANSITIONS = (
 	("Open", "Send for Revalidation", "Moved to revalidation", TEAM_CAN, None),
-	("Moved to revalidation", "Close", "Closed", MGR_CAN, PROD_DONE),
+	("Moved to revalidation", "Close", "Closed", CLOSE_CAN, PROD_DONE),
 	("Moved to revalidation", "Reopen", "Reopened", COORD_CAN, None),
-	("Reopened", "Close", "Closed", MGR_CAN, PROD_DONE),
+	("Reopened", "Close", "Closed", CLOSE_CAN, PROD_DONE),
 )
 
 # Statuses taken out of the flow, and where findings still in them are moved
