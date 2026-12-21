@@ -208,8 +208,10 @@ class VAPTFinding(Document):
 			self.date_identified = nowdate()
 		before = self.get_doc_before_save()
 		severity_changed = before is not None and before.severity != self.severity
+		identified_changed = before is not None and str(before.date_identified) != str(self.date_identified)
 		target_untouched = before is not None and str(before.target_date) == str(self.target_date)
-		if not self.target_date or (severity_changed and target_untouched):
+		# recalculate when severity or the identified date changed, unless the target was edited too
+		if not self.target_date or ((severity_changed or identified_changed) and target_untouched):
 			self.target_date = add_days(self.date_identified, get_target_days(self.severity))
 		if getdate(self.target_date) < getdate(self.date_identified):
 			frappe.throw(_("Target date cannot be before the date identified."))

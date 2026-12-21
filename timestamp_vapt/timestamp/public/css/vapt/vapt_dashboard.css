@@ -371,6 +371,23 @@ fieldset.field legend{padding:0;margin-bottom:6px}
 .hbar-fill{display:block;height:18px;min-width:2px;border-radius:2px;background:var(--c)}
 .hbar-val{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .hbar-zero .hbar-fill{height:2px;opacity:.6}
+/* merged open/closed chart */
+.sum-card.span2{grid-column:span 2}
+.sbars{display:flex;flex-direction:column;gap:6px}
+.sbar{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:10px;padding:5px 0}
+.sbar-name{display:flex;align-items:center;gap:7px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:13px;font-weight:500;text-align:left;cursor:pointer}
+.sbar-name:hover{text-decoration:underline}
+.sbar-track{display:flex;align-items:center;gap:8px;min-width:0}
+.sbar-bar{display:flex;height:18px;min-width:2px;border-radius:2px;overflow:hidden}
+.seg{display:block;height:100%;min-width:3px;padding:0;margin:0;border:0;cursor:pointer}
+.seg-open{background:var(--c)}
+.seg-closed{background:color-mix(in srgb,var(--c) 28%,var(--surface))}
+.seg:hover{filter:brightness(.9)}
+.seg:focus-visible,.sbar-name:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.sbar-zero .sbar-bar{height:2px;background:var(--line)}
+.sbar-key{display:inline-flex;align-items:center;gap:5px;margin-left:10px;white-space:nowrap}
+.sbar-key i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--muted)}
+.sbar-key .key-closed{background:color-mix(in srgb,var(--muted) 30%,var(--surface))}
 .sev-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
 .sv-high{--c:var(--sv-high)} .sv-medium{--c:var(--sv-medium)} .sv-low{--c:var(--sv-low)} .sv-info{--c:var(--sv-info)}
 .sum-tables{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-bottom:18px}
@@ -429,7 +446,7 @@ th[aria-sort="ascending"] .arr,th[aria-sort="descending"] .arr{opacity:1;color:v
 .dpd-chips .btn strong{margin-left:4px}
 .dpd-sortlab{margin-left:auto;font-weight:600;font-size:13px}
 .dpd-sort{width:auto;min-width:min(230px,100%)}
-@media (max-width:1100px){.sum-grid3{grid-template-columns:1fr}.det-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1100px){.sum-grid3{grid-template-columns:1fr}.sum-card.span2{grid-column:auto}.det-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.det-filters{grid-template-columns:1fr}}
 
 /* Reports page and import */

@@ -391,6 +391,23 @@ html[data-palette="dark"]{--sv-high:#E2685F;--sv-medium:#E6A93A;--sv-low:#7FB394
 .hbar-fill{display:block;height:18px;min-width:2px;border-radius:2px;background:var(--c)}
 .hbar-val{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .hbar-zero .hbar-fill{height:2px;opacity:.6}
+/* merged open/closed chart */
+.sum-card.span2{grid-column:span 2}
+.sbars{display:flex;flex-direction:column;gap:6px}
+.sbar{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:10px;padding:5px 0}
+.sbar-name{display:flex;align-items:center;gap:7px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:13px;font-weight:500;text-align:left;cursor:pointer}
+.sbar-name:hover{text-decoration:underline}
+.sbar-track{display:flex;align-items:center;gap:8px;min-width:0}
+.sbar-bar{display:flex;height:18px;min-width:2px;border-radius:2px;overflow:hidden}
+.seg{display:block;height:100%;min-width:3px;padding:0;margin:0;border:0;cursor:pointer}
+.seg-open{background:var(--c)}
+.seg-closed{background:color-mix(in srgb,var(--c) 28%,var(--surface))}
+.seg:hover{filter:brightness(.9)}
+.seg:focus-visible,.sbar-name:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.sbar-zero .sbar-bar{height:2px;background:var(--line)}
+.sbar-key{display:inline-flex;align-items:center;gap:5px;margin-left:10px;white-space:nowrap}
+.sbar-key i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--muted)}
+.sbar-key .key-closed{background:color-mix(in srgb,var(--muted) 30%,var(--surface))}
 .sev-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
 .sv-high{--c:var(--sv-high)} .sv-medium{--c:var(--sv-medium)} .sv-low{--c:var(--sv-low)} .sv-info{--c:var(--sv-info)}
 .sum-tables{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-bottom:18px}
@@ -449,7 +466,7 @@ th[aria-sort="ascending"] .arr,th[aria-sort="descending"] .arr{opacity:1;color:v
 .dpd-chips .btn strong{margin-left:4px}
 .dpd-sortlab{margin-left:auto;font-weight:600;font-size:13px}
 .dpd-sort{width:auto;min-width:min(230px,100%)}
-@media (max-width:1100px){.sum-grid3{grid-template-columns:1fr}.det-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1100px){.sum-grid3{grid-template-columns:1fr}.sum-card.span2{grid-column:auto}.det-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.det-filters{grid-template-columns:1fr}}
 
 /* Reports page and import */
@@ -1243,6 +1260,26 @@ function sumChart(id, title, sub, counts) {
         '<span class="hbar-track"><span class="hbar-fill" style="width:calc(' + (n / max * 100).toFixed(1) + '% - 40px)"></span><span class="hbar-val">' + n + '</span></span></button>';
     }).join('') + '</div></section>';
 }
+/* All findings by severity in one chart: each bar is split into open (solid) and closed (light).
+   Click the severity name for all of them, or a part of the bar for just the open or closed ones. */
+function sumSplitChart(id, title, all, open) {
+  var max = Math.max.apply(null, [1].concat(VaptData.CHART_ORDER.map(function (k) { return all[k] || 0; })));
+  var label = VaptData.CHART_ORDER.map(function (k) { return k + ' ' + (open[k] || 0) + ' open of ' + (all[k] || 0); }).join(', ');
+  return '<section class="sum-card span2" aria-labelledby="' + id + '"><h2 id="' + id + '">' + esc(title) + '</h2>' +
+    '<p class="sum-sub">All findings by severity, open and closed. ' +
+      '<span class="sbar-key"><i class="key-open" aria-hidden="true"></i>Open</span><span class="sbar-key"><i class="key-closed" aria-hidden="true"></i>Closed</span></p>' +
+    '<div class="sbars" role="group" aria-label="' + esc(title + ': ' + label) + '">' +
+    VaptData.CHART_ORDER.map(function (k) {
+      var t = all[k] || 0, o = open[k] || 0, c = t - o;
+      return '<div class="sbar ' + SEV_CLASS[k] + (t ? '' : ' sbar-zero') + '">' +
+        '<button type="button" class="sbar-name" data-chart="cAll" data-sev="' + k + '" aria-label="' + esc(k + ': ' + t + ' findings, ' + o + ' open. Show all ' + k + ' findings in the details table.') + '">' +
+          '<i class="sev-dot" aria-hidden="true"></i>' + k + '</button>' +
+        '<span class="sbar-track"><span class="sbar-bar" style="width:calc(' + (t / max * 100).toFixed(1) + '% - 110px)">' +
+          (o ? '<button type="button" class="seg seg-open" style="flex:' + o + ' 1 0" data-chart="cOpen" data-sev="' + k + '" title="' + o + ' open" aria-label="' + esc(o + ' open ' + k + '. Show them in the details table.') + '"></button>' : '') +
+          (c ? '<button type="button" class="seg seg-closed" style="flex:' + c + ' 1 0" data-chart="cClosed" data-sev="' + k + '" title="' + c + ' closed" aria-label="' + esc(c + ' closed ' + k + '. Show them in the details table.') + '"></button>' : '') +
+        '</span><span class="hbar-val">' + o + ' open / ' + t + '</span></span></div>';
+    }).join('') + '</div></section>';
+}
 function sortArrow(t, key) { return t.key === key ? (t.dir > 0 ? '▲' : '▼') : '▲'; }
 function sortAttr(t, key) { return t.key === key ? (t.dir > 0 ? 'ascending' : 'descending') : 'none'; }
 function thBtn(tbl, key, text, t) {
@@ -1446,10 +1483,9 @@ function renderSumBody() {
   if (!D) { host.innerHTML = '<p class="empty">The summary script (vaptData.js) did not load. Hard-refresh the page; if this stays, run bench build and restart.</p>'; return; }
   host.innerHTML = sumKpis(D) +
     '<div class="sum-grid3">' +
-      sumChart('cAll', 'Vulnerability Summary', 'All findings by severity', D.bySeverity) +
-      sumChart('cOpen', 'Open Vulnerability Summary', 'Findings not yet closed', D.openBySeverity) +
+      sumSplitChart('cAll', 'Vulnerability Summary', D.bySeverity, D.openBySeverity) +
       sumChart('cAged', 'Aged Vulnerabilities', 'Open and older than 90 days', D.agedBySeverity) +
-    '</div><p class="hint" style="margin:-8px 0 18px">Critical findings are counted with High. Click a bar to list those findings in the details table below.</p>' +
+    '</div><p class="hint" style="margin:-8px 0 18px">Critical findings are counted with High. Click a severity name, or the open or closed part of a bar, to list those findings in the details table below.</p>' +
     '<div class="sum-tables">' + sumRevTable(D) + sumAgeTable(D) + '</div>' + sumDetails(D);
 }
 function refreshDetails() {
@@ -1507,11 +1543,11 @@ view.addEventListener('click', function (e) {
     toast('Exported ' + plural(drows.length, 'finding') + '.');
     return;
   }
-  var bar = e.target.closest('.hbar');
+  var bar = e.target.closest('[data-chart][data-sev]');
   if (bar) {
     var det = state.sum.det, chart = bar.getAttribute('data-chart');
     det.severity = [bar.getAttribute('data-sev')];
-    det.status = chart === 'cOpen' ? ['Not closed'] : [];
+    det.status = chart === 'cOpen' ? ['Not closed'] : chart === 'cClosed' ? ['Closed'] : [];
     det.aging = chart === 'cAged' ? ['91-180D', '>180D'] : [];
     state.sum.page = 1; refreshDetails();
     var h = document.getElementById('hDet'); if (h) { h.scrollIntoView({ block:'start' }); h.focus({ preventScroll:true }); }

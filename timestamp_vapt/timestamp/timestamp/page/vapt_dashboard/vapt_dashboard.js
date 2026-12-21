@@ -11,7 +11,7 @@
 // ======================================================
 
 // Change this whenever vapt_dashboard.css or vaptData.js changes (browser cache).
-const VAPT_ASSET_VERSION = "2026.12.21-4";
+const VAPT_ASSET_VERSION = "2026.12.21-5";
 
 frappe.pages["vapt-dashboard"].on_page_load = function (wrapper) {
 	vapt_dashboard_mount(wrapper);
@@ -825,6 +825,26 @@ function sumChart(id, title, sub, counts) {
         '<span class="hbar-track"><span class="hbar-fill" style="width:calc(' + (n / max * 100).toFixed(1) + '% - 40px)"></span><span class="hbar-val">' + n + '</span></span></button>';
     }).join('') + '</div></section>';
 }
+/* All findings by severity in one chart: each bar is split into open (solid) and closed (light).
+   Click the severity name for all of them, or a part of the bar for just the open or closed ones. */
+function sumSplitChart(id, title, all, open) {
+  var max = Math.max.apply(null, [1].concat(VaptData.CHART_ORDER.map(function (k) { return all[k] || 0; })));
+  var label = VaptData.CHART_ORDER.map(function (k) { return k + ' ' + (open[k] || 0) + ' open of ' + (all[k] || 0); }).join(', ');
+  return '<section class="sum-card span2" aria-labelledby="' + id + '"><h2 id="' + id + '">' + esc(title) + '</h2>' +
+    '<p class="sum-sub">All findings by severity, open and closed. ' +
+      '<span class="sbar-key"><i class="key-open" aria-hidden="true"></i>Open</span><span class="sbar-key"><i class="key-closed" aria-hidden="true"></i>Closed</span></p>' +
+    '<div class="sbars" role="group" aria-label="' + esc(title + ': ' + label) + '">' +
+    VaptData.CHART_ORDER.map(function (k) {
+      var t = all[k] || 0, o = open[k] || 0, c = t - o;
+      return '<div class="sbar ' + SEV_CLASS[k] + (t ? '' : ' sbar-zero') + '">' +
+        '<button type="button" class="sbar-name" data-chart="cAll" data-sev="' + k + '" aria-label="' + esc(k + ': ' + t + ' findings, ' + o + ' open. Show all ' + k + ' findings in the details table.') + '">' +
+          '<i class="sev-dot" aria-hidden="true"></i>' + k + '</button>' +
+        '<span class="sbar-track"><span class="sbar-bar" style="width:calc(' + (t / max * 100).toFixed(1) + '% - 110px)">' +
+          (o ? '<button type="button" class="seg seg-open" style="flex:' + o + ' 1 0" data-chart="cOpen" data-sev="' + k + '" title="' + o + ' open" aria-label="' + esc(o + ' open ' + k + '. Show them in the details table.') + '"></button>' : '') +
+          (c ? '<button type="button" class="seg seg-closed" style="flex:' + c + ' 1 0" data-chart="cClosed" data-sev="' + k + '" title="' + c + ' closed" aria-label="' + esc(c + ' closed ' + k + '. Show them in the details table.') + '"></button>' : '') +
+        '</span><span class="hbar-val">' + o + ' open / ' + t + '</span></span></div>';
+    }).join('') + '</div></section>';
+}
 function sortArrow(t, key) { return t.key === key ? (t.dir > 0 ? '▲' : '▼') : '▲'; }
 function sortAttr(t, key) { return t.key === key ? (t.dir > 0 ? 'ascending' : 'descending') : 'none'; }
 function thBtn(tbl, key, text, t) {
@@ -1028,10 +1048,9 @@ function renderSumBody() {
   if (!D) { host.innerHTML = '<p class="empty">The summary script (vaptData.js) did not load. Hard-refresh the page; if this stays, run bench build and restart.</p>'; return; }
   host.innerHTML = sumKpis(D) +
     '<div class="sum-grid3">' +
-      sumChart('cAll', 'Vulnerability Summary', 'All findings by severity', D.bySeverity) +
-      sumChart('cOpen', 'Open Vulnerability Summary', 'Findings not yet closed', D.openBySeverity) +
+      sumSplitChart('cAll', 'Vulnerability Summary', D.bySeverity, D.openBySeverity) +
       sumChart('cAged', 'Aged Vulnerabilities', 'Open and older than 90 days', D.agedBySeverity) +
-    '</div><p class="hint" style="margin:-8px 0 18px">Critical findings are counted with High. Click a bar to list those findings in the details table below.</p>' +
+    '</div><p class="hint" style="margin:-8px 0 18px">Critical findings are counted with High. Click a severity name, or the open or closed part of a bar, to list those findings in the details table below.</p>' +
     '<div class="sum-tables">' + sumRevTable(D) + sumAgeTable(D) + '</div>' + sumDetails(D);
 }
 function refreshDetails() {
@@ -1089,11 +1108,11 @@ view.addEventListener('click', function (e) {
     toast('Exported ' + plural(drows.length, 'finding') + '.');
     return;
   }
-  var bar = e.target.closest('.hbar');
+  var bar = e.target.closest('[data-chart][data-sev]');
   if (bar) {
     var det = state.sum.det, chart = bar.getAttribute('data-chart');
     det.severity = [bar.getAttribute('data-sev')];
-    det.status = chart === 'cOpen' ? ['Not closed'] : [];
+    det.status = chart === 'cOpen' ? ['Not closed'] : chart === 'cClosed' ? ['Closed'] : [];
     det.aging = chart === 'cAged' ? ['91-180D', '>180D'] : [];
     state.sum.page = 1; refreshDetails();
     var h = ROOT.getElementById('hDet'); if (h) { h.scrollIntoView({ block:'start' }); h.focus({ preventScroll:true }); }
