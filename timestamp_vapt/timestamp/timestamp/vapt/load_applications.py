@@ -34,6 +34,9 @@ APPLICATIONS = [
 	("Sampark", "Sampark Team", 0),
 	("Dice", "Dice Team", 0),
 	("Expenzing", "Expenzing Team", 0),
+	("Field 360", "Field 360 Team", 0),
+	("Accessguard", "Accessguard Team", 0),
+	("Prism", "Prism Team", 0),
 ]
 
 

@@ -18,19 +18,22 @@ import re
 # Application -> owners. Always a list, so an application can have several.
 APP_OWNERS = {
 	"Temenos (Transact Explorer)": ["Srinivasa Rao Marisetti", "Sandeep Kumar Reddy"],
-	"CGRM": ["Ryan Dsouza"],
-	"Finpage IL": ["Ajay Arjun"],
+	"CGRM": ["Ajay Arjun"],
+	"Finpage IL": ["Vandana Darak"],
 	"LOS": ["Ajay Arjun"],
 	"LOS CT": ["Ajay Arjun"],
 	"Scienaptic": ["Ajay Arjun"],
 	"Svatantra Website": ["Ajay Arjun"],
-	"Sampark": ["Ryan Dsouza"],
-	"Sparc": ["Ryan Dsouza"],
+	"Sampark": ["Ajay Arjun"],
+	"Sparc": ["Ajay Arjun"],
+	"Field 360": ["Ajay Arjun"],
 	"Audit": ["Amrutha Krupavani"],
 	"Audit CT": ["Amrutha Krupavani"],
-	"Fast Collect": ["Nitesh Khot"],
+	"Fast Collect": ["Vandana Darak"],
 	"Dice": ["Katta Eswarsatwik"],
 	"Expenzing": ["Katta Eswarsatwik"],
+	"Accessguard": ["Ankita Wagh"],
+	"Prism": ["Vishnu S"],
 }
 
 # Owners of server-level findings for every application except Temenos.
@@ -41,6 +44,7 @@ CLOUD_OWNERS = ["Sandeep Kumar Reddy"]
 ALIASES = {
 	"Transact Explorer": "Temenos (Transact Explorer)",
 	"Customer Grievance Redressal Management System (CGRM)": "CGRM",
+	"Finpay IL": "Finpage IL",
 }
 
 
