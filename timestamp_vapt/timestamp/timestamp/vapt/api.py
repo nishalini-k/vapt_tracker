@@ -302,6 +302,65 @@ def bootstrap(quarter=None):
 	}
 
 
+@frappe.whitelist()
+def closed_trend():
+	"""Closed findings from every quarter, for the Summary chart "Closed findings over time".
+
+	Read-only. The page loads only one quarter's findings, so this sends the few
+	fields the chart needs for every closed finding. Engineers see only their own
+	teams' findings, the same as in bootstrap.
+	"""
+	filters = {"status": "Closed", "closure_date": ["is", "set"]}
+	teams = restricted_teams()
+	if teams is not None:
+		if not teams:
+			return []
+		filters["responsible_team"] = ["in", teams]
+
+	rows = frappe.get_all(
+		"VAPT Finding",
+		filters=filters,
+		fields=[
+			"name", "application", "finding_type", "title", "severity",
+			"responsible_team", "closure_date", "assessment_quarter",
+		],
+		order_by="closure_date asc",
+		limit_page_length=0,
+	)
+	if not rows:
+		return []
+
+	cloud = get_cloud_team()
+	apps = {
+		a.name: a
+		for a in frappe.get_all(
+			"VAPT Application",
+			fields=["name", "application_id", "application_team", "cloud_owns_application_findings"],
+		)
+	}
+	out = []
+	for r in rows:
+		a = apps.get(r.application) or frappe._dict()
+		out.append(
+			{
+				"id": r.name,
+				"app": a.application_id or r.application,
+				"appName": r.application,
+				"type": r.finding_type,
+				"title": r.title,
+				"sev": r.severity,
+				"team": r.responsible_team,
+				"owners": owner_names(
+					r.application, r.responsible_team, a.application_team, cloud,
+					cint(a.cloud_owns_application_findings),
+				),
+				"closed": str(r.closure_date),
+				"quarter": r.assessment_quarter or "",
+			}
+		)
+	return out
+
+
 # --------------------------------------------------------------------------
 # Lookups
 # --------------------------------------------------------------------------

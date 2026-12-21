@@ -393,6 +393,28 @@ html[data-palette="dark"]{--sv-high:#E2685F;--sv-medium:#E6A93A;--sv-low:#7FB394
 .hbar-zero .hbar-fill{height:2px;opacity:.6}
 /* merged open/closed chart */
 .sum-card.span2{grid-column:span 2}
+/* Closed findings over time (classes trend-*) */
+.trend-card{margin-bottom:18px}
+.trend-head{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 16px}
+.trend-ctrl{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.trend-lab{font-size:12.5px;color:var(--muted)}
+.trend-range{width:auto;min-width:150px}
+.trend-seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.trend-seg button{border:0;background:var(--surface);padding:7px 13px;font-size:13px;cursor:pointer}
+.trend-seg button + button{border-left:1px solid var(--line)}
+.trend-seg button[aria-pressed="true"]{background:var(--blue);color:var(--on-blue);font-weight:600}
+.trend-seg button:disabled{color:var(--muted);opacity:.45;cursor:not-allowed}
+.trend-stats{display:flex;flex-wrap:wrap;gap:8px 32px;margin:14px 0 6px}
+.trend-stat .v{font-size:22px;font-weight:650;line-height:1.2}
+.trend-stat .l{font-size:12px;color:var(--muted)}
+.trend-chart{position:relative;margin-top:4px}
+.trend-chart svg{display:block;width:100%;height:auto;overflow:visible}
+.trend-hit{cursor:pointer}
+.trend-tip{position:absolute;left:0;top:0;pointer-events:none;background:var(--text);color:var(--surface);font-size:12.5px;padding:6px 9px;border-radius:6px;white-space:nowrap;transform:translate(-50%,calc(-100% - 8px));opacity:0;transition:opacity .08s}
+.trend-pick{margin-top:10px}
+.trend-table{margin-top:10px;font-size:13px}
+.trend-table summary{cursor:pointer;color:var(--blue)}
+.trend-table table{margin-top:8px;width:auto;min-width:280px}
 .spl-list{display:flex;flex-direction:column;gap:10px}
 .spl-row{display:grid;grid-template-columns:70px minmax(0,1fr) 92px;align-items:center;gap:10px;min-height:26px}
 .spl-name{display:flex;align-items:center;gap:7px;padding:0;border:0;background:none;color:inherit;font-size:13px;font-weight:500;text-align:left;cursor:pointer}
@@ -1238,6 +1260,7 @@ function renderSummary() {
       '<div class="field"><label for="sfSev">Severity</label><select class="input" id="sfSev">' + opt('', 'All severities', !d.sev) + SEVS.map(function (s) { return opt(s, s, d.sev === s); }).join('') + '</select></div>' +
     '</form><div id="sumBody"></div>';
   renderSumBody();
+  loadTrend();   // closed findings from every quarter, for "Closed findings over time"
 }
 
 function sumKpis(D) {
@@ -1487,6 +1510,157 @@ function dpdCsv(rows) {
   })).join('\r\n');
 }
 
+/* ---- Closed findings over time: closed findings by closure date, from every quarter.
+   The page holds one quarter only, so the rows come from api closed_trend.
+   Time range (Last week ... All time) picks the dates; Daily ... Quarterly picks one bar per period. ---- */
+var TREND_RANGES = [
+  { key:'week', label:'Last week', days:7, groups:['day'], group:'day' },
+  { key:'month', label:'Last month', days:30, groups:['day', 'week'], group:'week' },
+  { key:'quarter', label:'Last quarter', days:91, groups:['week', 'month'], group:'week' },
+  { key:'year', label:'Last 12 months', days:365, groups:['week', 'month', 'quarter'], group:'month' },
+  { key:'all', label:'All time', days:0, groups:['month', 'quarter'], group:'quarter' }
+];
+var TREND_GROUPS = [['day', 'Daily'], ['week', 'Weekly'], ['month', 'Monthly'], ['quarter', 'Quarterly']];
+state.sum.trend = { range:'quarter', group:'week', rows:null, error:'', pick:null };
+
+function trendRange(k) { for (var i = 0; i < TREND_RANGES.length; i++) if (TREND_RANGES[i].key === k) return TREND_RANGES[i]; return TREND_RANGES[2]; }
+function monthStart(y, m) { y += Math.floor((m - 1) / 12); m = ((m - 1) % 12 + 12) % 12 + 1; return y + '-' + pad(m) + '-01'; }
+function fyQuarter(s) {
+  var y = +s.slice(0, 4), m = +s.slice(5, 7), fy = m >= 4 ? y : y - 1, q = m >= 4 ? Math.floor((m - 4) / 3) + 1 : 4;
+  return 'Q' + q + ' FY' + String(fy).slice(2) + '-' + String(fy + 1).slice(2);
+}
+function dayMon(s) { return +s.slice(8) + ' ' + MON[+s.slice(5, 7) - 1]; }
+// For each period: the date it starts, the next one, the axis label and the full name
+var TREND_UNIT = {
+  day: { name:'day', start:function (s) { return s; }, next:function (s) { return addDays(s, 1); }, axis:dayMon, full:fmt },
+  week: { name:'week', start:function (s) { return addDays(s, -((new Date(toT(s)).getUTCDay() + 6) % 7)); },
+    next:function (s) { return addDays(s, 7); }, axis:dayMon, full:function (s) { return 'Week of ' + fmt(s); } },
+  month: { name:'month', start:function (s) { return s.slice(0, 8) + '01'; }, next:function (s) { return monthStart(+s.slice(0, 4), +s.slice(5, 7) + 1); },
+    axis:function (s) { return MON[+s.slice(5, 7) - 1] + " '" + s.slice(2, 4); }, full:function (s) { return MON[+s.slice(5, 7) - 1] + ' ' + s.slice(0, 4); } },
+  quarter: { name:'quarter', start:function (s) { var m = +s.slice(5, 7); return monthStart(+s.slice(0, 4), m >= 4 ? 4 + 3 * Math.floor((m - 4) / 3) : 1); },
+    next:function (s) { return monthStart(+s.slice(0, 4), +s.slice(5, 7) + 3); }, axis:fyQuarter, full:fyQuarter }
+};
+function trendData() {
+  var t = state.sum.trend, d = state.dash, R = trendRange(t.range), U = TREND_UNIT[t.group];
+  var rows = (t.rows || []).filter(function (r) {
+    return r.closed && r.closed <= AS_OF && (!d.app || r.app === d.app) && hasOwner(r, d.owner) && (!d.sev || r.sev === d.sev);
+  });
+  var first = rows.reduce(function (m, r) { return !m || r.closed < m ? r.closed : m; }, '');
+  var from = R.days ? addDays(AS_OF, -(R.days - 1)) : (first || AS_OF);
+  rows = rows.filter(function (r) { return r.closed >= from; });
+  var buckets = [], idx = {}, s = U.start(from), end = U.start(AS_OF), guard = 0;
+  while (s <= end && guard++ < 600) { idx[s] = buckets.length; buckets.push({ key:s, n:0, items:[] }); s = U.next(s); }
+  rows.forEach(function (r) { var b = buckets[idx[U.start(r.closed)]]; if (b) { b.n++; b.items.push(r); } });
+  return { from:from, rows:rows, buckets:buckets, unit:U, range:R };
+}
+function trendScale(top) {
+  var steps = [2, 4, 5, 6, 8, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 200, 250, 300, 400, 500];
+  for (var i = 0; i < steps.length; i++) if (top <= steps[i]) return steps[i];
+  return Math.ceil(top / 100) * 100;
+}
+function trendSvg(T) {
+  var b = T.buckets, n = b.length, pick = state.sum.trend.pick, U = T.unit;
+  var W = 1100, H = 230, L = 36, R = 8, TOP = 18, B = 26, pw = W - L - R, ph = H - TOP - B, base = TOP + ph;
+  var max = trendScale(Math.max.apply(null, [1].concat(b.map(function (x) { return x.n; }))));
+  var ticks = max <= 4 ? max : max % 4 === 0 ? 4 : max % 5 === 0 ? 5 : max % 3 === 0 ? 3 : 2;
+  var step = pw / n, bw = Math.min(48, step * 0.7);
+  if (step - bw < 2) bw = Math.max(1, step - 2);                 // keep a 2px gap between bars
+  var every = n > 16 ? Math.ceil(n / 14) : 1, best = -1;
+  b.forEach(function (x, i) { if (x.n && (best < 0 || x.n > b[best].n)) best = i; });
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true" focusable="false">';
+  for (var t = 0; t <= ticks; t++) {
+    var y = base - ph * t / ticks;
+    svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="var(--line)" stroke-width="1"' + (t ? ' stroke-dasharray="2 4"' : '') + '/>' +
+      '<text x="' + (L - 8) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="var(--muted)">' + (max * t / ticks) + '</text>';
+  }
+  b.forEach(function (x, i) {
+    var cx = L + step * i + step / 2, h = ph * x.n / max, x0 = cx - bw / 2, y = base - h, r = Math.min(4, bw / 2, h);
+    var on = pick === null || pick === x.key;
+    if (x.n) svg += '<path data-trend-bar="' + i + '" d="M' + x0 + ',' + base + ' V' + (y + r) + ' Q' + x0 + ',' + y + ' ' + (x0 + r) + ',' + y + ' H' + (x0 + bw - r) +
+      ' Q' + (x0 + bw) + ',' + y + ' ' + (x0 + bw) + ',' + (y + r) + ' V' + base + ' Z" fill="var(--blue)" opacity="' + (on ? 1 : 0.35) + '"/>';
+    if (x.n && (i === best || i === n - 1)) svg += '<text x="' + cx + '" y="' + (y - 6) + '" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--text)">' + x.n + '</text>';
+    if (i % every === 0 || i === n - 1) svg += '<text x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="var(--muted)">' + esc(U.axis(x.key)) + '</text>';
+    svg += '<rect class="trend-hit" data-trend-i="' + i + '" x="' + (L + step * i) + '" y="' + TOP + '" width="' + step + '" height="' + ph + '" fill="transparent"/>';
+  });
+  return svg + '</svg>';
+}
+function trendCard() {
+  var t = state.sum.trend, R = trendRange(t.range);
+  var ctrl = '<div class="trend-ctrl"><label class="trend-lab" for="trRange">Time range</label><select class="input trend-range" id="trRange">' +
+    TREND_RANGES.map(function (r) { return opt(r.key, r.label, r.key === t.range); }).join('') + '</select>' +
+    '<div class="trend-seg" role="group" aria-label="One bar per">' + TREND_GROUPS.map(function (g) {
+      var ok = R.groups.indexOf(g[0]) !== -1;
+      return '<button type="button" data-trend-group="' + g[0] + '" aria-pressed="' + (t.group === g[0]) + '"' +
+        (ok ? '' : ' disabled title="' + esc(g[1] + ' is not offered for ' + R.label.toLowerCase()) + '"') + '>' + g[1] + '</button>';
+    }).join('') + '</div></div>';
+  var sub = 'Findings closed in every quarter, counted by their closure date. The Summary filters above apply.', body;
+  if (t.error) {
+    body = '<p class="empty">' + esc(t.error) + ' <button type="button" class="btn btn-ghost btn-sm" id="trendRetry">Try again</button></p>';
+  } else if (!t.rows) {
+    body = '<p class="empty">Loading closed findings…</p>';
+  } else {
+    var T = trendData(), U = T.unit, total = T.rows.length, n = T.buckets.length, best = null;
+    T.buckets.forEach(function (x) { if (x.n && (!best || x.n > best.n)) best = x; });
+    sub = 'Findings closed ' + (R.days ? 'from ' + fmt(T.from) + ' to ' + fmt(AS_OF) : 'since ' + fmt(T.from)) + ', one bar per ' + U.name +
+      '. Counted by closure date, from every quarter. The Summary filters above apply.';
+    if (!total) {
+      body = '<p class="empty">No findings were closed in this period. Choose a longer time range.</p>';
+    } else {
+      var avg = total / n, picked = null;
+      T.buckets.forEach(function (x) { if (x.key === t.pick) picked = x; });
+      function stat(v, l) { return '<div class="trend-stat"><div class="v">' + v + '</div><div class="l">' + esc(l) + '</div></div>'; }
+      body = '<div class="trend-stats">' + stat(total, 'Closed in this period') +
+          stat(avg >= 10 ? Math.round(avg) : String(Math.round(avg * 10) / 10), 'Average per ' + U.name) +
+          stat(best.n, 'Best ' + U.name + ': ' + U.full(best.key)) + '</div>' +
+        '<div class="trend-chart" id="trendChart">' + trendSvg(T) + '<div class="trend-tip" id="trendTip" aria-hidden="true"></div></div>' +
+        '<p class="hint" style="margin-top:6px">Hover a bar for its count. Click a bar to list the findings closed in it.</p>';
+      if (picked) {
+        body += '<div class="trend-pick"><div class="det-bar"><span class="det-count" aria-live="polite"><strong>' + esc(U.full(picked.key)) + '</strong>: ' + plural(picked.n, 'finding') + ' closed</span>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="trendUnpick">Close list</button></div>' +
+          '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Findings closed in ' + esc(U.full(picked.key)) + '"><table class="sum-table det-table"><thead><tr>' +
+          ['Finding ID', 'Application Name', 'Vulnerability Name', 'Severity', 'Closed on', 'Quarter'].map(function (h) { return '<th scope="col" style="padding:0"><span class="th-static" style="display:block">' + h + '</span></th>'; }).join('') +
+          '</tr></thead><tbody>' + picked.items.map(function (r) {
+            var here = byId(r.id);
+            return '<tr' + (here ? ' class="clickable" tabindex="0" data-open="' + esc(r.id) + '"' : '') + '><td class="nowrap">' + esc(r.id) + '</td><td>' + esc(r.appName) + '</td><td class="title-cell">' + esc(r.title) + '</td>' +
+              '<td class="nowrap">' + sevDot(r.sev) + '</td><td class="nowrap">' + fmt(r.closed) + '</td><td class="nowrap">' + esc(r.quarter || DASH_EN) + '</td></tr>';
+          }).join('') + '</tbody></table></div></div>';
+      }
+      body += '<details class="trend-table"><summary>Show as a table</summary><table class="sum-table"><thead><tr><th scope="col">' + esc(U.name.charAt(0).toUpperCase() + U.name.slice(1)) + '</th><th scope="col" class="num">Closed</th></tr></thead><tbody>' +
+        T.buckets.map(function (x) { return '<tr><td>' + esc(U.full(x.key)) + '</td><td class="num">' + x.n + '</td></tr>'; }).join('') + '</tbody></table></details>';
+    }
+  }
+  return '<section class="sum-card trend-card" id="trendCard" aria-labelledby="hTrend"><div class="trend-head"><div><h2 id="hTrend">Closed findings over time</h2>' +
+    '<p class="sum-sub" style="margin:2px 0 0">' + esc(sub) + '</p></div>' + ctrl + '</div>' + body + '</section>';
+}
+function refreshTrend() {
+  var old = document.getElementById('trendCard'); if (!old) return;
+  var act = document.activeElement && document.activeElement.id;
+  var grp = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-trend-group');
+  var tmp = document.createElement('div'); tmp.innerHTML = trendCard();
+  old.parentNode.replaceChild(tmp.firstChild, old);
+  var el = (act && document.getElementById(act)) || (grp && view.querySelector('[data-trend-group="' + grp + '"]'));
+  if (el && !el.disabled) el.focus();
+}
+function loadTrend() {
+  var t = state.sum.trend; t.error = '';
+  return api('closed_trend').then(function (rows) { t.rows = rows || []; }, function (e) { t.error = (e && e.message) || 'Could not load closed findings.'; })
+    .then(refreshTrend);
+}
+function trendTip(i) {
+  var tip = document.getElementById('trendTip'), box = document.getElementById('trendChart');
+  if (!tip || !box) return;
+  if (i === null) { tip.style.opacity = 0; return; }
+  var T = trendData(), x = T.buckets[i]; if (!x) return;
+  var hit = box.querySelector('[data-trend-i="' + i + '"]'), bar = box.querySelector('[data-trend-bar="' + i + '"]');
+  var cb = box.getBoundingClientRect(), hb = hit.getBoundingClientRect(), top = (bar || hit).getBoundingClientRect()[bar ? 'top' : 'bottom'];
+  tip.innerHTML = esc(T.unit.full(x.key)) + ': <b>' + x.n + '</b> closed';
+  tip.style.left = (hb.left - cb.left + hb.width / 2) + 'px'; tip.style.top = (top - cb.top) + 'px'; tip.style.opacity = 1;
+}
+view.addEventListener('mouseover', function (e) {
+  var h = e.target.closest && e.target.closest('[data-trend-i]');
+  trendTip(h ? +h.getAttribute('data-trend-i') : null);
+});
+
 function renderSumBody() {
   var host = document.getElementById('sumBody'); if (!host) return;
   var D = sumBuild();
@@ -1496,6 +1670,7 @@ function renderSumBody() {
       sumSplitChart('cAll', 'Vulnerability Summary', D.bySeverity, D.openBySeverity) +
       sumAgedChart('cAged', 'Aged Vulnerabilities', D.agedBySeverity, D.openBySeverity) +
     '</div><p class="hint" style="margin:-8px 0 18px">Critical findings are counted with High. Click a severity name, or the open or closed part of a bar, to list those findings in the details table below.</p>' +
+    trendCard() +
     '<div class="sum-tables">' + sumRevTable(D) + sumAgeTable(D) + '</div>' + sumDetails(D);
 }
 function refreshDetails() {
@@ -1522,6 +1697,12 @@ view.addEventListener('change', function (e) {
       view.querySelectorAll('input[data-ms-key="' + msKey + '"]:checked'), function (c) { return c.value; });
     state.sum.openMs = msKey; state.sum.page = 1; refreshDetails(); return;
   }
+  if (id === 'trRange') {
+    var tr = state.sum.trend, R = trendRange(e.target.value);
+    tr.range = R.key; tr.pick = null;
+    if (R.groups.indexOf(tr.group) === -1) tr.group = R.group;
+    refreshTrend(); return;
+  }
   if (DPD_IDS[id]) { state.sum.dpd[DPD_IDS[id]] = e.target.value; state.sum.dpd.page = 1; refreshDpd(); }
 });
 view.addEventListener('click', function (e) {
@@ -1538,6 +1719,17 @@ view.addEventListener('click', function (e) {
     var s0 = document.getElementById('mss-' + k); if (s0) s0.focus();
     return;
   }
+  // Closed findings over time: one bar per day/week/month/quarter, click a bar to list it
+  var tg0 = e.target.closest('[data-trend-group]');
+  if (tg0) { if (!tg0.disabled) { state.sum.trend.group = tg0.getAttribute('data-trend-group'); state.sum.trend.pick = null; refreshTrend(); } return; }
+  var tb = e.target.closest('[data-trend-i]');
+  if (tb) {
+    var tx = trendData().buckets[+tb.getAttribute('data-trend-i')];
+    if (tx) { state.sum.trend.pick = state.sum.trend.pick === tx.key || !tx.n ? null : tx.key; refreshTrend(); }
+    return;
+  }
+  if (e.target.closest('#trendUnpick')) { state.sum.trend.pick = null; refreshTrend(); var tr0 = document.getElementById('trRange'); if (tr0) tr0.focus(); return; }
+  if (e.target.closest('#trendRetry')) { state.sum.trend.error = ''; refreshTrend(); loadTrend(); return; }
   var db = e.target.closest('[data-dpd-bucket]');
   if (db) { state.sum.dpd.bucket = db.getAttribute('data-dpd-bucket'); state.sum.dpd.page = 1; refreshDpd(); return; }
   if (e.target.closest('[data-dpd-order]')) { state.sum.dpd.order = state.sum.dpd.order === 'asc' ? 'desc' : 'asc'; refreshDpd(); return; }
