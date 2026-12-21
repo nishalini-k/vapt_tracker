@@ -15,7 +15,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-from timestamp.timestamp.vapt.utils import COORDINATOR_ROLE, ENGINEER_ROLE
+from timestamp.timestamp.vapt.utils import COORDINATOR_ROLE, ENGINEER_ROLE, MANAGER_ROLE
 
 WORKFLOW_NAME = "VAPT Finding Status"
 DOCTYPE = "VAPT Finding"
@@ -27,6 +27,7 @@ STATE_FIELD = "status"
 ALLOWED_ROLE = "All"
 TEAM = (ENGINEER_ROLE, COORDINATOR_ROLE, "System Manager")  # engineer of the owning team, or coordinator
 COORD = (COORDINATOR_ROLE, "System Manager")
+MGR = (MANAGER_ROLE, "System Manager")  # VAPT Managers are the application SDLs (owners.py); only they close
 
 
 def has_any_role(roles):
@@ -40,7 +41,8 @@ def has_any_role(roles):
 
 TEAM_CAN = has_any_role(TEAM)
 COORD_CAN = has_any_role(COORD)
-ACCESS_CHECKS = (TEAM_CAN, COORD_CAN)
+MGR_CAN = has_any_role(MGR)
+ACCESS_CHECKS = (TEAM_CAN, COORD_CAN, MGR_CAN)
 
 # state -> (indicator style, role that may edit the finding in the Desk form while in this state)
 STATES = (
@@ -55,11 +57,12 @@ PROD_DONE = 'doc.prod_state in ("Fixed", "N/A")'
 # (from, action, to, who, extra requirement). The only moves allowed:
 #   Open -> Moved to revalidation -> Closed
 #   Open -> Moved to revalidation -> Reopened -> Closed
+# Closing is for VAPT Managers (the SDLs) only; reopening stays with the coordinator.
 TRANSITIONS = (
 	("Open", "Send for Revalidation", "Moved to revalidation", TEAM_CAN, None),
-	("Moved to revalidation", "Close", "Closed", COORD_CAN, PROD_DONE),
+	("Moved to revalidation", "Close", "Closed", MGR_CAN, PROD_DONE),
 	("Moved to revalidation", "Reopen", "Reopened", COORD_CAN, None),
-	("Reopened", "Close", "Closed", COORD_CAN, PROD_DONE),
+	("Reopened", "Close", "Closed", MGR_CAN, PROD_DONE),
 )
 
 # Statuses taken out of the flow, and where findings still in them are moved

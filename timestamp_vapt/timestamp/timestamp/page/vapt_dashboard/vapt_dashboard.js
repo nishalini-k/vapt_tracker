@@ -11,7 +11,7 @@
 // ======================================================
 
 // Change this whenever vapt_dashboard.css or vaptData.js changes (browser cache).
-const VAPT_ASSET_VERSION = "2026.12.21-7";
+const VAPT_ASSET_VERSION = "2026.12.21-8";
 
 frappe.pages["vapt-dashboard"].on_page_load = function (wrapper) {
 	vapt_dashboard_mount(wrapper);
@@ -612,7 +612,11 @@ function statusOptions(f) {
   if (m.id !== f.id || m.status !== f.status) { loadStatusMoves(f); m = statusMoves; }
   if (m.moves === undefined) return opt(f.status, f.status, true) + '<option disabled>Loading allowed moves…</option>';
   if (m.moves === null) {
-    return STATUSES.map(function (s) { return opt(s, s, s === f.status, !ME.can_close && COORD_ONLY.indexOf(s) !== -1 && s !== f.status); }).join('');
+    // Closed: VAPT Managers (the SDLs) only. Reopened: coordinators only. Managers can do nothing else.
+    return STATUSES.map(function (s) {
+      var no = s === 'Closed' ? !ME.can_close : !ME.can_write || (COORD_ONLY.indexOf(s) !== -1 && !ME.can_add);
+      return opt(s, s, s === f.status, no && s !== f.status);
+    }).join('');
   }
   return opt(f.status, f.status, true) + m.moves.map(function (x) {
     return opt(x.status, x.status + (x.blocked ? ' (' + x.blocked + ')' : ''), false, !!x.blocked);
@@ -681,7 +685,7 @@ function renderDetail() {
         '<section><h3 class="sec">History <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">(newest first)</span></h3><ol class="history">' + hist + '</ol></section>' +
       '</div>' +
       '<div class="dlg-side">' +
-        '<div class="panel"><div class="field"><label for="statusSel">Status</label><select class="input" id="statusSel"' + (ME.can_write ? '' : ' disabled') + '>' +
+        '<div class="panel"><div class="field"><label for="statusSel">Status</label><select class="input" id="statusSel"' + (ME.can_write || ME.can_close ? '' : ' disabled') + '>' +
           statusOptions(f) + '</select>' +
           '<span class="hint">Shows only the moves your role can make now (set in the VAPT Finding Status workflow). Changes save immediately.</span></div></div>' +
         '<div class="panel" role="group" aria-labelledby="envHead"><h3 class="sec" id="envHead">Environments</h3>' +
@@ -1428,7 +1432,7 @@ function renderImport() {
   var warn = p.warnings.length ? '<div class="imp-notice" role="alert"><strong>Check these before importing</strong><ul>' + p.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>' : '';
   var fixedN = p.findings.filter(function (f) { return f.vendor_status && f.vendor_status !== 'Vulnerable'; }).length;
   var retestMsg = fixedN ? '<div class="imp-notice">The vendor lists ' + plural(fixedN, 'finding') + ' as fixed or accepted in this report. They are imported with that status. ' +
-    (ME.role === 'VAPT Coordinator' ? 'Confirmed fixes start as Closed.' : 'Confirmed fixes start as Moved to revalidation, and a coordinator closes them.') + '</div>' : '';
+    (ME.can_close ? 'Confirmed fixes start as Closed.' : 'Confirmed fixes start as Moved to revalidation, and the application\'s SDL (VAPT Manager) closes them.') + '</div>' : '';
   var dupMsg = dup.assessment ? '<div class="imp-notice">A report for this application dated ' + fmt(h.report_date) + ' is already imported (' + esc(dup.assessment) + '). ' +
     (dup.findings ? plural(dup.findings, 'finding') + ' from it already exist and will be skipped.' : 'Any findings not yet saved will be added to it.') + '</div>' : '';
   var appSel = '<div class="field"><label for="impApp">Import into application</label><select class="input" id="impApp" aria-describedby="impErr">' + opt('', p.matchedApplication ? 'Choose application' : 'Choose application (no match for “' + (h.application || '') + '”)', !p.matchedApplication) +

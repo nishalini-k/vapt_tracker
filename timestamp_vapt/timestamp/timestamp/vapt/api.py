@@ -36,6 +36,7 @@ from timestamp.timestamp.vapt.utils import (
 	current_user_profile,
 	get_application_ownership,
 	get_cloud_team,
+	can_close_findings,
 	can_write_findings,
 	get_target_days,
 	get_team_members,
@@ -441,7 +442,11 @@ def status_choices(finding):
 	doc.check_permission("read")
 	if not active_workflow():
 		return {"status": doc.status, "workflow": None, "moves": None}
-	moves = moves_for(doc) if can_write_findings() and doc.has_permission("write") else []
+	# Managers (the SDLs) are otherwise read-only, but they close findings
+	may_move = can_write_findings() or can_close_findings()
+	moves = moves_for(doc) if may_move and doc.has_permission("write") else []
+	if not can_write_findings():
+		moves = [m for m in moves if m["status"] == "Closed"]
 	return {"status": doc.status, "workflow": WORKFLOW_NAME, "moves": moves}
 
 
@@ -644,10 +649,10 @@ def _read_report(file_url):
 def _status_on_import(vendor_status):
 	"""The tracker status a finding starts with, given the vendor's own status.
 
-	Closing is coordinator-only, so an engineer's import leaves vendor-confirmed
-	fixes in Moved to revalidation for the coordinator to close."""
+	Only a VAPT Manager (the SDL) closes findings, so an import leaves
+	vendor-confirmed fixes in Moved to revalidation for the SDL to close."""
 	if vendor_status == "Confirmed Fixed":
-		return "Closed" if is_coordinator() else "Moved to revalidation"
+		return "Closed" if can_close_findings() else "Moved to revalidation"
 	if vendor_status == "Fixed":
 		return "Moved to revalidation"
 	return "Open"

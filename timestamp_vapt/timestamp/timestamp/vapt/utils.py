@@ -105,6 +105,12 @@ def is_unrestricted(user=None):
 	return bool(set(frappe.get_roles(user or frappe.session.user)) & UNRESTRICTED_ROLES)
 
 
+def can_close_findings(user=None):
+	"""Only VAPT Managers (the application SDLs in owners.py) close findings.
+	System Manager is kept as the administrator's backup."""
+	return bool({MANAGER_ROLE, "System Manager"} & set(frappe.get_roles(user or frappe.session.user)))
+
+
 def can_write_findings(user=None):
 	"""Managers are read-only; coordinators and engineers may update."""
 	roles = set(frappe.get_roles(user or frappe.session.user))
@@ -174,7 +180,7 @@ def current_user_profile():
 		"teams": teams,
 		"team": teams[0] if teams else None,
 		"can_write": can_write_findings(user),
-		"can_close": is_coordinator(user),
+		"can_close": can_close_findings(user),
 		"can_override_owner": is_coordinator(user),
 		"can_add": is_coordinator(user),
 		"restricted": restricted_teams(user) is not None,

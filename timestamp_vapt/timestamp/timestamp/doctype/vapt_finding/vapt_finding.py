@@ -3,12 +3,14 @@
 
 import frappe
 from frappe import _
+from frappe.model import no_value_fields
 from frappe.model.document import Document
-from frappe.utils import add_days, cint, flt, getdate, now_datetime, nowdate
+from frappe.utils import add_days, cint, flt, get_datetime, getdate, now_datetime, nowdate
 
 from timestamp.timestamp.vapt.rules import (
 	ALLOWED_MOVES,
 	COORDINATOR_ONLY_STATUSES,
+	MANAGER_ONLY_STATUSES,
 	STATUSES,
 	can_close,
 	check_justification,
@@ -27,6 +29,8 @@ from timestamp.timestamp.vapt.utils import (
 	get_target_days,
 	get_team_members,
 	get_user_teams,
+	can_close_findings,
+	can_write_findings,
 	is_coordinator,
 	is_manager,
 	is_unrestricted,
@@ -38,12 +42,28 @@ from timestamp.timestamp.vapt.utils import (
 JSON_FIELDS = ("instances", "finding_references", "status_log")
 
 
+def _same_value(a, b, fieldtype):
+	"""Whether a field is unchanged, ignoring how the form sent it (5 or 5.0, a date or its text)."""
+	if fieldtype in ("Float", "Currency", "Percent"):
+		return flt(a) == flt(b)
+	if fieldtype in ("Int", "Check"):
+		return cint(a) == cint(b)
+	if not a or not b:
+		return not a and not b
+	if fieldtype == "Date":
+		return getdate(a) == getdate(b)
+	if fieldtype == "Datetime":
+		return get_datetime(a).replace(microsecond=0) == get_datetime(b).replace(microsecond=0)
+	return str(a) == str(b)
+
+
 class VAPTFinding(Document):
 	# ------------------------------------------------------------------
 	# Lifecycle
 	# ------------------------------------------------------------------
 	def validate(self):
 		self.normalise_json_fields()
+		self.limit_manager_to_closing()
 		self.load_context()
 		self.validate_cvss()
 		self.apply_ownership()
@@ -257,19 +277,46 @@ class VAPTFinding(Document):
 		else:
 			self.closure_date = None
 
+	def limit_manager_to_closing(self):
+		"""A VAPT Manager (an application SDL) may close findings and nothing else.
+
+		Managers have write permission only so that a close can be saved. A user who
+		is also a coordinator or an engineer is not limited here."""
+		if frappe.flags.in_import or frappe.flags.in_install or frappe.flags.in_patch:
+			return
+		if not is_manager() or can_write_findings():
+			return
+		before = self.get_doc_before_save()
+		only_close = _("A VAPT Manager can only close findings. Other changes are made by the owning team or the coordinator.")
+		if not before or self.status != "Closed" or before.status == "Closed":
+			frappe.throw(only_close, frappe.PermissionError)
+		skip = set(JSON_FIELDS) | {"status", "closure_date", "last_updated_by_user"}
+		for df in self.meta.get("fields"):
+			if df.fieldtype in no_value_fields or df.fieldname in skip:
+				continue
+			if not _same_value(self.get(df.fieldname), before.get(df.fieldname), df.fieldtype):
+				frappe.throw(
+					_("A VAPT Manager can only close findings, so {0} cannot be changed.").format(_(df.label or df.fieldname)),
+					frappe.PermissionError,
+				)
+
 	def check_builtin_status_rules(self, old, new):
 		"""Fallback rules, used only while the workflow is missing or switched off."""
-		if is_manager() and not is_coordinator():
-			frappe.throw(_("A VAPT Manager has read-only access."), frappe.PermissionError)
 		if old and (old, new) not in ALLOWED_MOVES:
 			frappe.throw(
 				_("A finding cannot move from {0} to {1}. The flow is Open, Moved to revalidation, then Closed or Reopened, and Reopened to Closed.").format(
 					_(old), _(new)
 				)
 			)
+		if new in MANAGER_ONLY_STATUSES and not can_close_findings():
+			frappe.throw(
+				_("Only a VAPT Manager (the application's SDL) can close a finding. Move it to revalidation and the SDL will close it."),
+				frappe.PermissionError,
+			)
 		if new in COORDINATOR_ONLY_STATUSES and not is_coordinator():
 			frappe.throw(
-				_("Only a VAPT Coordinator can set a finding to {0}. Move it to revalidation and the coordinator will take it forward.").format(_(new))
+				_("Only a VAPT Coordinator can set a finding to {0}.").format(_(new)),
+				frappe.PermissionError,
 			)
 		if new == "Moved to revalidation" and cint(setting("require_evidence_for_revalidation", 0)) and not self.has_evidence():
 			frappe.throw(_("Attach evidence of the fix to the finding before moving to revalidation."))

@@ -25,7 +25,9 @@ STATUSES = (
 )
 DONE_STATUSES = ("Closed",)
 # Statuses only a coordinator may set
-COORDINATOR_ONLY_STATUSES = ("Reopened", "Closed")
+COORDINATOR_ONLY_STATUSES = ("Reopened",)
+# Statuses only a VAPT Manager (the application SDLs) may set
+MANAGER_ONLY_STATUSES = ("Closed",)
 # The only status moves allowed (used when the Frappe Workflow is switched off)
 ALLOWED_MOVES = (
 	("Open", "Moved to revalidation"),
