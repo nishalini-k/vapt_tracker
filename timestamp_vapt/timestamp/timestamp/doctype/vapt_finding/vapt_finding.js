@@ -3,9 +3,7 @@
 
 const VAPT_STATUS_COLOR = {
 	"Open": "gray",
-	"Addressed": "blue",
 	"Moved to revalidation": "purple",
-	"Reconfirmation": "orange",
 	"Reopened": "red",
 	"Closed": "green",
 };

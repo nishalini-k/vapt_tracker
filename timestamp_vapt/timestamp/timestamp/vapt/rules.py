@@ -19,15 +19,20 @@ SEVERITIES = ("Critical", "High", "Medium", "Low", "Informational")
 # Internal remediation workflow
 STATUSES = (
 	"Open",
-	"Addressed",
 	"Moved to revalidation",
-	"Reconfirmation",
 	"Reopened",
 	"Closed",
 )
 DONE_STATUSES = ("Closed",)
 # Statuses only a coordinator may set
-COORDINATOR_ONLY_STATUSES = ("Reconfirmation", "Reopened", "Closed")
+COORDINATOR_ONLY_STATUSES = ("Reopened", "Closed")
+# The only status moves allowed (used when the Frappe Workflow is switched off)
+ALLOWED_MOVES = (
+	("Open", "Moved to revalidation"),
+	("Moved to revalidation", "Closed"),
+	("Moved to revalidation", "Reopened"),
+	("Reopened", "Closed"),
+)
 
 # The vendor's own view of a finding, kept separate from our workflow
 VENDOR_STATUSES = ("Vulnerable", "Accepted Risk", "Fixed", "Confirmed Fixed")

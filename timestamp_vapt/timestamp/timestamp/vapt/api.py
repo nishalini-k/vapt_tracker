@@ -585,10 +585,10 @@ def _read_report(file_url):
 def _status_on_import(vendor_status):
 	"""The tracker status a finding starts with, given the vendor's own status.
 
-	Closing and reconfirming are coordinator-only, so an engineer's import leaves
-	vendor-confirmed fixes as Addressed for the coordinator to take forward."""
+	Closing is coordinator-only, so an engineer's import leaves vendor-confirmed
+	fixes in Moved to revalidation for the coordinator to close."""
 	if vendor_status == "Confirmed Fixed":
-		return "Closed" if is_coordinator() else "Addressed"
+		return "Closed" if is_coordinator() else "Moved to revalidation"
 	if vendor_status == "Fixed":
 		return "Moved to revalidation"
 	return "Open"

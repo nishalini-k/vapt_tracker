@@ -7,6 +7,7 @@ from frappe.model.document import Document
 from frappe.utils import add_days, cint, flt, getdate, now_datetime, nowdate
 
 from timestamp.timestamp.vapt.rules import (
+	ALLOWED_MOVES,
 	COORDINATOR_ONLY_STATUSES,
 	STATUSES,
 	can_close,
@@ -258,12 +259,16 @@ class VAPTFinding(Document):
 		"""Fallback rules, used only while the workflow is missing or switched off."""
 		if is_manager() and not is_coordinator():
 			frappe.throw(_("A VAPT Manager has read-only access."), frappe.PermissionError)
+		if old and (old, new) not in ALLOWED_MOVES:
+			frappe.throw(
+				_("A finding cannot move from {0} to {1}. The flow is Open, Moved to revalidation, then Closed or Reopened, and Reopened to Closed.").format(
+					_(old), _(new)
+				)
+			)
 		if new in COORDINATOR_ONLY_STATUSES and not is_coordinator():
 			frappe.throw(
-				_("Only a VAPT Coordinator can set a finding to {0}. Set it to Addressed and the coordinator will take it forward.").format(_(new))
+				_("Only a VAPT Coordinator can set a finding to {0}. Move it to revalidation and the coordinator will take it forward.").format(_(new))
 			)
-		if old == "Closed" and not is_coordinator():
-			frappe.throw(_("Only a VAPT Coordinator can reopen a closed finding."))
 		if new == "Moved to revalidation" and cint(setting("require_evidence_for_revalidation", 0)) and not self.has_evidence():
 			frappe.throw(_("Attach evidence of the fix to the finding before moving to revalidation."))
 		if new == "Closed" and cint(setting("require_prod_fixed_to_close", 1)) and not can_close(self.prod_state):

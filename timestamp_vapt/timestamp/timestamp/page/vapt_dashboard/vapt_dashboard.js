@@ -11,7 +11,7 @@
 // ======================================================
 
 // Change this whenever vapt_dashboard.css or vaptData.js changes (browser cache).
-const VAPT_ASSET_VERSION = "2026.12.16-2";
+const VAPT_ASSET_VERSION = "2026.12.21-1";
 
 frappe.pages["vapt-dashboard"].on_page_load = function (wrapper) {
 	vapt_dashboard_mount(wrapper);
@@ -149,11 +149,11 @@ var APPS = [];
 var SEVS = ['Critical','High','Medium','Low','Informational'];
 var SEV_RANK = { Critical:0, High:1, Medium:2, Low:3, Informational:4 };
 var SLA = { Critical:15, High:30, Medium:60, Low:90, Informational:180 };
-var STATUSES = ['Open','Addressed','Moved to revalidation','Reconfirmation','Reopened','Closed'];
-var COORD_ONLY = ['Reconfirmation','Reopened','Closed'];
+var STATUSES = ['Open','Moved to revalidation','Reopened','Closed'];
+var COORD_ONLY = ['Reopened','Closed'];
 var JUST_CATS = ['Third-party or vendor dependency','Business or operational constraint','Compensating control in place','Not exploitable in our environment','Waiting for a scheduled release','Other'];
 var JUST_MIN = 15;
-var ST_CLASS = { 'Open':'st-open', 'Addressed':'st-addressed', 'Moved to revalidation':'st-reval', 'Reconfirmation':'st-reconf', 'Reopened':'st-reopened', 'Closed':'st-closed' };
+var ST_CLASS = { 'Open':'st-open', 'Moved to revalidation':'st-reval', 'Reopened':'st-reopened', 'Closed':'st-closed' };
 var ENV_STATES = ['Pending','Fixed','N/A'];
 var ASSESS = ['Completed','Remediation','In progress','Not started'];
 
@@ -1195,7 +1195,7 @@ function renderImport() {
   var warn = p.warnings.length ? '<div class="imp-notice" role="alert"><strong>Check these before importing</strong><ul>' + p.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>' : '';
   var fixedN = p.findings.filter(function (f) { return f.vendor_status && f.vendor_status !== 'Vulnerable'; }).length;
   var retestMsg = fixedN ? '<div class="imp-notice">The vendor lists ' + plural(fixedN, 'finding') + ' as fixed or accepted in this report. They are imported with that status. ' +
-    (ME.role === 'VAPT Coordinator' ? 'Confirmed fixes start as Closed.' : 'Confirmed fixes start as Addressed, and a coordinator closes them.') + '</div>' : '';
+    (ME.role === 'VAPT Coordinator' ? 'Confirmed fixes start as Closed.' : 'Confirmed fixes start as Moved to revalidation, and a coordinator closes them.') + '</div>' : '';
   var dupMsg = dup.assessment ? '<div class="imp-notice">A report for this application dated ' + fmt(h.report_date) + ' is already imported (' + esc(dup.assessment) + '). ' +
     (dup.findings ? plural(dup.findings, 'finding') + ' from it already exist and will be skipped.' : 'Any findings not yet saved will be added to it.') + '</div>' : '';
   var appSel = '<div class="field"><label for="impApp">Import into application</label><select class="input" id="impApp" aria-describedby="impErr">' + opt('', p.matchedApplication ? 'Choose application' : 'Choose application (no match for “' + (h.application || '') + '”)', !p.matchedApplication) +

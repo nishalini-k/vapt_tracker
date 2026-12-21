@@ -9,7 +9,7 @@
   --green:#1B8A57; --amber:#E39A1B; --red:#C0332B; --gray:#9AA6B8;
   --sev-critical:#B3261E; --sev-high:#E0612A; --sev-medium:#D9A21B; --sev-low:#7B8799;
   /* Status colours: fixed in every theme */
-  --st-open:#9AA6B8; --st-addressed:#E39A1B; --st-reval:#1D5FD1; --st-reconf:#123A8C; --st-reopened:#C0332B; --st-closed:#1B8A57;
+  --st-open:#9AA6B8; --st-reval:#1D5FD1; --st-reopened:#C0332B; --st-closed:#1B8A57;
   --shadow-rgb:20,33,61;
 
   /* derived */
@@ -195,8 +195,8 @@ textarea.input{min-height:72px;resize:vertical}
 .sev::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--c);transform:rotate(45deg)}
 .sev-critical{--c:var(--sev-critical)} .sev-high{--c:var(--sev-high)} .sev-medium{--c:var(--sev-medium)} .sev-low{--c:var(--sev-low)}
 .st::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
-.st-open{--c:var(--st-open)} .st-addressed{--c:var(--st-addressed)} .st-reval{--c:var(--st-reval)}
-.st-reconf{--c:var(--st-reconf)} .st-reopened{--c:var(--st-reopened)} .st-closed{--c:var(--st-closed)}
+.st-open{--c:var(--st-open)} .st-reval{--c:var(--st-reval)}
+.st-reopened{--c:var(--st-reopened)} .st-closed{--c:var(--st-closed)}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--c);display:inline-block;flex:none}
 .team-cloud,.team-other{
   background:color-mix(in srgb,var(--c) 14%,var(--surface));

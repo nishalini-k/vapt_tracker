@@ -45,31 +45,25 @@ ACCESS_CHECKS = (TEAM_CAN, COORD_CAN)
 # state -> (indicator style, role that may edit the finding in the Desk form while in this state)
 STATES = (
 	("Open", "Warning", ALLOWED_ROLE),
-	("Addressed", "Info", ALLOWED_ROLE),
 	("Moved to revalidation", "Primary", ALLOWED_ROLE),
-	("Reconfirmation", "Primary", ALLOWED_ROLE),
 	("Reopened", "Danger", ALLOWED_ROLE),
 	("Closed", "Success", COORDINATOR_ROLE),
 )
 
 PROD_DONE = 'doc.prod_state in ("Fixed", "N/A")'
 
-# (from, action, to, who, extra requirement)
+# (from, action, to, who, extra requirement). The only moves allowed:
+#   Open -> Moved to revalidation -> Closed
+#   Open -> Moved to revalidation -> Reopened -> Closed
 TRANSITIONS = (
-	("Open", "Mark Addressed", "Addressed", TEAM_CAN, None),
 	("Open", "Send for Revalidation", "Moved to revalidation", TEAM_CAN, None),
-	("Addressed", "Back to Open", "Open", TEAM_CAN, None),
-	("Addressed", "Send for Revalidation", "Moved to revalidation", TEAM_CAN, None),
-	("Moved to revalidation", "Back to Addressed", "Addressed", TEAM_CAN, None),
-	("Moved to revalidation", "Reconfirm", "Reconfirmation", COORD_CAN, None),
+	("Moved to revalidation", "Close", "Closed", COORD_CAN, PROD_DONE),
 	("Moved to revalidation", "Reopen", "Reopened", COORD_CAN, None),
-	("Reconfirmation", "Close", "Closed", COORD_CAN, PROD_DONE),
-	("Reconfirmation", "Reopen", "Reopened", COORD_CAN, None),
-	("Reopened", "Back to Open", "Open", TEAM_CAN, None),
-	("Reopened", "Mark Addressed", "Addressed", TEAM_CAN, None),
-	("Reopened", "Send for Revalidation", "Moved to revalidation", TEAM_CAN, None),
-	("Closed", "Reopen", "Reopened", COORD_CAN, None),
+	("Reopened", "Close", "Closed", COORD_CAN, PROD_DONE),
 )
+
+# Statuses taken out of the flow, and where findings still in them are moved
+RETIRED_STATUSES = {"Addressed": "Open", "Reconfirmation": "Moved to revalidation"}
 
 
 def condition_for(who, extra):
@@ -85,8 +79,44 @@ CONDITION_MESSAGES = {
 # --------------------------------------------------------------------------
 # Setup
 # --------------------------------------------------------------------------
+def move_retired_statuses():
+	"""Move findings still in a retired status (Addressed, Reconfirmation).
+
+	Only the status changes (plus one history row per finding); nothing is
+	deleted and the finding's modified time is kept. Safe to repeat."""
+	from frappe.utils import now_datetime
+
+	from timestamp.timestamp.vapt.utils import dump_json, load_json
+
+	moved = {}
+	for old, new in RETIRED_STATUSES.items():
+		names = frappe.get_all(DOCTYPE, filters={STATE_FIELD: old}, pluck="name")
+		for name in names:
+			history = load_json(frappe.db.get_value(DOCTYPE, name, "status_log"))
+			history.append(
+				{
+					"logged_on": str(now_datetime()),
+					"user": frappe.session.user,
+					"event": "Status changed",
+					"from_value": old,
+					"to_value": new,
+					"remarks": f"{old} was removed from the status flow.",
+				}
+			)
+			frappe.db.set_value(
+				DOCTYPE, name, {STATE_FIELD: new, "status_log": dump_json(history)}, update_modified=False
+			)
+		moved[old] = len(names)
+	return moved
+
+
 def run(reset=0):
-	"""Create the workflow states, actions and the workflow itself."""
+	"""Move findings off retired statuses, refresh the VAPT Finding status
+	options, then create (or with reset=1 rebuild) the workflow."""
+	moved = move_retired_statuses()
+	# pick up the status options from vapt_finding.json without a full migrate
+	frappe.reload_doc("timestamp", "doctype", "vapt_finding", force=True)
+
 	made_states, made_actions = [], []
 	for state, style, _role in STATES:
 		if not frappe.db.exists("Workflow State", state):
@@ -137,6 +167,8 @@ def run(reset=0):
 
 	frappe.db.commit()
 	frappe.clear_cache(doctype=DOCTYPE)
+	for old, count in moved.items():
+		print(f"Findings moved from {old} to {RETIRED_STATUSES[old]}: {count}")
 	print("Workflow states created:", ", ".join(made_states) or "none")
 	print("Workflow actions created:", ", ".join(made_actions) or "none")
 	print(f"Workflow '{WORKFLOW_NAME}':", result)
