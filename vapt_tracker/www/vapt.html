@@ -1328,7 +1328,7 @@ function sumDetails(D) {
     msel('severity', 'Severity', pair(VaptData.TABLE_ORDER), f.severity) +
     msel('status', 'Revalidation Status', [['Not closed', 'Not closed (all open)']].concat(pair(STATUSES)), f.status) +
     msel('reported', 'Reported Date', o.months.map(function (m) { return [m, VaptData.monthLabel(m)]; }), f.reported) +
-    msel('aging', 'Aging', [['>180D', '>180D'], ['91-180D', '91-180D'], ['61-90D', '61-90D'], ['31-60D', '31-60D'], ['0-30D', '0-30D'], ['90+', '90+ days (all aged)'], ['Closed', 'Closed']], f.aging) +
+    msel('aging', 'Aging', [['>180D', '>180D'], ['91-180D', '91-180D'], ['61-90D', '61-90D'], ['31-60D', '31-60D'], ['0-30D', '0-30D'], ['Closed', 'Closed']], f.aging) +
   '</form>';
   var table = '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Vulnerability details table"><table class="sum-table det-table"><thead><tr>' +
     ['Application Name', 'Environment', 'Type', 'Vulnerability Name', 'Severity', 'Reported Date', 'Age (days)', 'Aging bucket', 'Status'].map(function (h) {
@@ -1511,7 +1511,7 @@ view.addEventListener('click', function (e) {
     var det = state.sum.det, chart = bar.getAttribute('data-chart');
     det.severity = [bar.getAttribute('data-sev')];
     det.status = chart === 'cOpen' ? ['Not closed'] : [];
-    det.aging = chart === 'cAged' ? ['90+'] : [];
+    det.aging = chart === 'cAged' ? ['91-180D', '>180D'] : [];
     state.sum.page = 1; refreshDetails();
     var h = document.getElementById('hDet'); if (h) { h.scrollIntoView({ block:'start' }); h.focus({ preventScroll:true }); }
     return;
