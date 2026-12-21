@@ -43,6 +43,17 @@
     if (days >= 31) return '31-60D';
     return '0-30D';
   }
+  // Aging against the allowed time: 30 days from the finding date, for every severity
+  var ALLOWED_DAYS = 30;
+  function dayWord(n) { return n + (n === 1 ? ' day' : ' days'); }
+  function agingText(open, age) {
+    if (open) {
+      return age <= ALLOWED_DAYS
+        ? 'Within ' + ALLOWED_DAYS + ' days (' + dayWord(ALLOWED_DAYS - age) + ' left)'
+        : 'Overdue by ' + dayWord(age - ALLOWED_DAYS);
+    }
+    return age <= ALLOWED_DAYS ? 'Closed in ' + dayWord(age) : 'Closed ' + dayWord(age - ALLOWED_DAYS) + ' late';
+  }
   function zeroBy(keys) { var o = {}; keys.forEach(function (k) { o[k] = 0; }); return o; }
   function monthKey(iso) { return String(iso || '').slice(0, 7); }
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -72,6 +83,7 @@
         reported: f.identified || '',
         age: age,
         bucket: open ? bucketFor(age) : 'Closed',
+        aging: agingText(open, age),
         status: f.status,
         open: open
       };
@@ -134,23 +146,27 @@
   }
 
   var ALL = 'All';
+  // A filter value is 'All', one value, or a list of ticked values ([] = All).
+  // A row matches a list when it matches any value in it.
+  function chosen(v) {
+    if (v === null || v === undefined || v === '' || v === ALL) return null;
+    var list = Array.isArray(v) ? v : [v];
+    return list.length ? list : null;
+  }
+  function matchesAny(v, test) {
+    var list = chosen(v);
+    return !list || list.some(test);
+  }
   function filterDetails(rows, f) {
     f = f || {};
     return rows.filter(function (d) {
-      if (f.application && f.application !== ALL && d.application !== f.application) return false;
-      if (f.type && f.type !== ALL && d.type !== f.type) return false;
-      if (f.title && f.title !== ALL && d.title !== f.title) return false;
-      if (f.severity && f.severity !== ALL && d.severity !== f.severity) return false;
-      if (f.status && f.status !== ALL) {
-        if (f.status === 'Not closed') { if (!d.open) return false; }
-        else if (d.status !== f.status) return false;
-      }
-      if (f.reported && f.reported !== ALL && monthKey(d.reported) !== f.reported) return false;
-      if (f.aging && f.aging !== ALL) {
-        if (f.aging === '90+') { if (!(d.open && d.age >= AGED_MIN_DAYS)) return false; }
-        else if (d.bucket !== f.aging) return false;
-      }
-      return true;
+      return matchesAny(f.application, function (x) { return d.application === x; }) &&
+        matchesAny(f.type, function (x) { return d.type === x; }) &&
+        matchesAny(f.title, function (x) { return d.title === x; }) &&
+        matchesAny(f.severity, function (x) { return d.severity === x; }) &&
+        matchesAny(f.status, function (x) { return x === 'Not closed' ? d.open : d.status === x; }) &&
+        matchesAny(f.reported, function (x) { return monthKey(d.reported) === x; }) &&
+        matchesAny(f.aging, function (x) { return x === '90+' ? (d.open && d.age >= AGED_MIN_DAYS) : d.bucket === x; });
     });
   }
 
@@ -163,7 +179,7 @@
   var CSV_COLUMNS = [
     ['Application Name', 'application'], ['Environment', 'environment'], ['Type', 'type'],
     ['Vulnerability Name', 'title'], ['Severity', 'severity'], ['Reported Date', 'reported'],
-    ['Age (days)', 'age'], ['Aging bucket', 'bucket'], ['Status', 'status']
+    ['Age (days)', 'age'], ['Aging bucket', 'bucket'], ['Aging', 'aging'], ['Status', 'status']
   ];
   function toCsv(rows) {
     var head = CSV_COLUMNS.map(function (c) { return csvCell(c[0]); }).join(',');

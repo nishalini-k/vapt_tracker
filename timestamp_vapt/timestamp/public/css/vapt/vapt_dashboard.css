@@ -398,6 +398,21 @@ th[aria-sort="ascending"] .arr,th[aria-sort="descending"] .arr{opacity:1;color:v
 .det-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 16px;padding:0 18px 14px}
 .det-filters .field{margin:0}
 .det-filters .input{width:100%;min-width:0;text-overflow:ellipsis}
+/* checkbox filters (Vulnerability Details) */
+#detCard{overflow:visible}
+.ms{position:relative}
+.ms>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px}
+.ms>summary::-webkit-details-marker{display:none}
+.ms>summary::after{content:"";flex:none;margin-left:auto;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);opacity:.65}
+.ms[open]>summary{border-color:var(--blue)}
+.ms-val{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-pop{position:absolute;z-index:30;left:0;top:calc(100% + 4px);min-width:100%;width:max-content;max-width:min(360px,90vw);max-height:280px;overflow:auto;
+  background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.16);padding:6px}
+.ms-opt{display:flex;align-items:flex-start;gap:9px;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13px;line-height:1.35}
+.ms-opt:hover{background:var(--surface-2)}
+.ms-opt input{flex:none;margin:2px 0 0;accent-color:var(--blue)}
+.ms-all{display:block;width:100%;text-align:left;font:inherit;font-size:12.5px;color:var(--blue);background:none;border:0;border-bottom:1px solid var(--line);padding:6px 8px 8px;margin-bottom:4px;cursor:pointer}
+.ms-all:disabled{color:var(--muted);cursor:default}
 .det-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 18px;border-top:1px solid var(--line)}
 .det-count{font-weight:600;margin-right:auto}
 .det-table td{text-align:left}
